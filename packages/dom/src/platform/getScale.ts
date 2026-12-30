@@ -8,7 +8,8 @@ import {unwrapElement} from '../utils/unwrapElement';
 
 /**
  * 0, NaN, or Infinity always fall back to 1.
- * @ensures Number.isFinite(result) && result !== 0
+ * @ensures usable: Number.isFinite(result) && result !== 0
+ * @ensures kept: rendered / css === 0 || !Number.isFinite(rendered / css) || result === rendered / css
  */
 function getAxisScale(rendered: number, css: number): number {
   const scale = rendered / css;

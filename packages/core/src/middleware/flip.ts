@@ -16,6 +16,7 @@ import type {Derivable, Middleware} from '../types';
  * The sum of the sides that overflow.
  * @ensures positive: result >= 0 || Number.isNaN(result)
  * @ensures fits: overflows.some((overflow) => overflow > 0) || result === 0
+ * @ensures single: overflows.length !== 1 || !(overflows[0] > 0) || result === overflows[0]
  */
 function getTotalOverflow(overflows: Array<number>): number {
   let total = 0;
@@ -23,6 +24,8 @@ function getTotalOverflow(overflows: Array<number>): number {
    * @invariant 0 <= i && i <= overflows.length
    * @invariant total >= 0 || Number.isNaN(total)
    * @invariant overflows.some((overflow) => overflow > 0) || total === 0
+   * @invariant i !== 0 || total === 0
+   * @invariant i !== 1 || !(overflows[0] > 0) || total === overflows[0]
    */
   for (let i = 0; i < overflows.length; i++) {
     const overflow = overflows[i];

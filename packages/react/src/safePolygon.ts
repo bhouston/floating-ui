@@ -27,6 +27,7 @@ function isPointInPolygon(point: Point, polygon: Polygon) {
 /**
  * @ensures before: !(point[0] < rect.x || point[1] < rect.y) || !result
  * @ensures after: !(point[0] > rect.x + rect.width || point[1] > rect.y + rect.height) || !result
+ * @ensures inside: !(point[0] >= rect.x && point[0] <= rect.x + rect.width && point[1] >= rect.y && point[1] <= rect.y + rect.height) || result
  */
 function isInside(point: Point, rect: Rect): boolean {
   return (
@@ -39,7 +40,8 @@ function isInside(point: Point, rect: Rect): boolean {
 
 /**
  * @requires Number.isFinite(deltaX) && Number.isFinite(deltaY) && elapsedTime > 0
- * @ensures !(result < 0)
+ * @ensures positive: !(result < 0)
+ * @ensures still: deltaX !== 0 || deltaY !== 0 || result === 0
  */
 function getSpeed(deltaX: number, deltaY: number, elapsedTime: number): number {
   const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);

@@ -6,7 +6,7 @@ import {ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP} from './constants';
 
 type DisabledIndices = Array<number> | ((index: number) => boolean);
 
-/** @ensures prevRow !== Math.floor(index / cols) || !result */
+/** @ensures result === (prevRow !== Math.floor(index / cols)) */
 export function isDifferentGridRow(
   index: number,
   cols: number,

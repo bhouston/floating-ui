@@ -35,6 +35,7 @@ function getArgsWithCustomFloatingHeight(
  * @requires remainingScroll >= 0
  * @ensures direction: deltaY < 0 ? !(result > 0) : !(result < 0)
  * @ensures limited: !(result > remainingScroll) && !(result < -remainingScroll)
+ * @ensures kept: !(deltaY <= remainingScroll && deltaY >= -remainingScroll) || result === deltaY
  */
 function getWheelOffset(deltaY: number, remainingScroll: number): number {
   return deltaY < 0

@@ -53,7 +53,10 @@ function getBoundingRect(rects: Array<ClientRectObject>): ClientRectObject {
   return getClientRect(left, top, right, bottom);
 }
 
-/** @ensures !(a.left <= b.right && b.left <= a.right) || !result */
+/**
+ * @ensures touching: !(a.left <= b.right && b.left <= a.right) || !result
+ * @ensures apart: !(a.right < b.left || b.right < a.left) || result
+ */
 function areDisjoined(a: ClientRectObject, b: ClientRectObject): boolean {
   return a.left > b.right || b.left > a.right;
 }

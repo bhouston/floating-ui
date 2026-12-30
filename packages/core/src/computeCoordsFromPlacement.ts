@@ -3,7 +3,8 @@ import {getAlignment, getSide} from '@floating-ui/utils';
 
 /**
  * Moves a centered coordinate to the start or end edge.
- * @ensures !Number.isFinite(center) || !(shift >= 0) || (isStart ? result <= center : result >= center)
+ * @ensures direction: !Number.isFinite(center) || !(shift >= 0) || (isStart ? result <= center : result >= center)
+ * @ensures moved: Object.is(result, isStart ? center - shift : center + shift)
  */
 function alignCoord(center: number, shift: number, isStart: boolean): number {
   if (isStart) {

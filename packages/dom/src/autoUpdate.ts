@@ -44,7 +44,10 @@ export interface AutoUpdateOptions {
   animationFrame?: boolean | undefined;
 }
 
-/** @ensures Number.isNaN(threshold) || 0 < result && result <= 1 */
+/**
+ * @ensures range: Number.isNaN(threshold) || 0 < result && result <= 1
+ * @ensures kept: !(threshold > 0 && threshold <= 1) || result === threshold
+ */
 function getObserverThreshold(threshold: number): number {
   return clamp(0, threshold, 1) || 1;
 }

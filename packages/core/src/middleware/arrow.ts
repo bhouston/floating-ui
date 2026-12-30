@@ -15,6 +15,7 @@ import type {Derivable, Middleware} from '../types';
  * Reduces a padding that would keep the arrow from being centered.
  * @ensures shrinks: !(result > padding)
  * @ensures small: !(padding <= clientSize / 2 - arrowSize / 2 - 1) || result === padding
+ * @ensures limited: !(padding >= clientSize / 2 - arrowSize / 2 - 1) || result === clientSize / 2 - arrowSize / 2 - 1
  */
 function getArrowPadding(
   padding: number,
