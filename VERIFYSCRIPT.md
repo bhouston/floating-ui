@@ -4,11 +4,10 @@ The JSDoc comments of some functions below `packages/*/src` contain contracts: `
 what a function needs, and `@ensures` states what it guarantees. VerifyScript proves them for all
 inputs.
 
-Install the dependencies without lifecycle scripts, then run the check:
+After installing dependencies, run:
 
 ```sh
-pnpm install --ignore-scripts
-npx verifyscript@0.0.22 check -p verifyscript.tsconfig.json
+pnpm verify
 ```
 
 Expected result: `71 verified, 0 diagnostics`.

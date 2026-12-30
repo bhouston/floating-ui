@@ -14,6 +14,8 @@
     "config"
   ],
   "scripts": {
+    "vsc": "vsc",
+    "verify": "vsc",
     "lint": "turbo lint",
     "format": "turbo format",
     "playwright": "turbo playwright",
@@ -44,6 +46,7 @@
     "semi": true
   },
   "devDependencies": {
+    "verifyscript": "0.0.24",
     "@babel/preset-env": "^7.23.7",
     "@babel/preset-typescript": "^7.23.3",
     "@changesets/cli": "^2.27.1",
