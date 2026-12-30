@@ -15,7 +15,7 @@ import {clearTimeoutIfSet} from '../utils/clearTimeoutIfSet';
  * @ensures prevIndex === null || Number.isNaN(prevIndex) || result === prevIndex + 1
  */
 function getSearchStart(prevIndex: number | null): number {
-  return (prevIndex || 0) + 1;
+  return prevIndex ? prevIndex + 1 : 1;
 }
 
 export interface UseTypeaheadProps {

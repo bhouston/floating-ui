@@ -166,12 +166,16 @@ export function getExpandedPlacements(placement: Placement): Array<Placement> {
   ];
 }
 
+function swapAlignment(placement: string): string {
+  return placement.includes('start')
+    ? placement.replace('start', 'end')
+    : placement.replace('end', 'start');
+}
+
 export function getOppositeAlignmentPlacement<T extends string>(
   placement: T,
 ): T {
-  return placement.includes('start')
-    ? (placement.replace('start', 'end') as T)
-    : (placement.replace('end', 'start') as T);
+  return swapAlignment(placement) as T;
 }
 
 /**
@@ -218,9 +222,13 @@ function getOppositeSide(side: Side): Side {
   return oppositeSideMap[side];
 }
 
+function replaceSide(placement: string, side: Side, opposite: Side): string {
+  return opposite + placement.slice(side.length);
+}
+
 export function getOppositePlacement<T extends string>(placement: T): T {
   const side = getSide(placement as Placement);
-  return (getOppositeSide(side) + placement.slice(side.length)) as T;
+  return replaceSide(placement, side, getOppositeSide(side)) as T;
 }
 
 /**

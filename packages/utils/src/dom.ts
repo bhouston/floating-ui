@@ -1,6 +1,6 @@
 type OverflowAncestors = Array<Element | Window | VisualViewport>;
 
-function hasWindow() {
+function hasWindow(): boolean {
   return typeof window !== 'undefined';
 }
 
@@ -61,13 +61,22 @@ export function isShadowRoot(value: unknown): value is ShadowRoot {
   );
 }
 
-export function isOverflowElement(element: Element): boolean {
-  const {overflow, overflowX, overflowY, display} = getComputedStyle(element);
+function clipsOverflow(
+  overflow: string,
+  overflowX: string,
+  overflowY: string,
+  display: string,
+): boolean {
   return (
     /auto|scroll|overlay|hidden|clip/.test(overflow + overflowY + overflowX) &&
     display !== 'inline' &&
     display !== 'contents'
   );
+}
+
+export function isOverflowElement(element: Element): boolean {
+  const {overflow, overflowX, overflowY, display} = getComputedStyle(element);
+  return clipsOverflow(overflow, overflowX, overflowY, display);
 }
 
 export function isTableElement(element: Element): boolean {

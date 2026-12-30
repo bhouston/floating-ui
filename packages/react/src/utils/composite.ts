@@ -282,6 +282,16 @@ export function createGridCellMap(
   return [...cellMap];
 }
 
+/** The distance in cells from the top left corner of an item to another corner. */
+function getCornerOffset(
+  width: number,
+  height: number,
+  cols: number,
+  corner: 'tr' | 'bl',
+): number {
+  return corner === 'tr' ? width - 1 : (height - 1) * cols;
+}
+
 /** Gets cell index of an item's corner or -1 when index is -1. */
 export function getGridCellIndexOfCorner(
   index: number,
@@ -299,15 +309,14 @@ export function getGridCellIndexOfCorner(
     case 'tl':
       return firstCellIndex;
     case 'tr':
-      if (!sizeItem) {
-        return firstCellIndex;
-      }
-      return firstCellIndex + sizeItem.width - 1;
     case 'bl':
       if (!sizeItem) {
         return firstCellIndex;
       }
-      return firstCellIndex + (sizeItem.height - 1) * cols;
+      return (
+        firstCellIndex +
+        getCornerOffset(sizeItem.width, sizeItem.height, cols, corner)
+      );
     case 'br':
       return cellMap.lastIndexOf(index);
   }
@@ -317,10 +326,14 @@ export function getGridCellIndexOfCorner(
 export function getGridCellIndices(
   indices: (number | undefined)[],
   cellMap: (number | undefined)[],
-) {
-  return cellMap.flatMap((index, cellIndex) =>
-    indices.includes(index) ? [cellIndex] : [],
-  );
+): number[] {
+  const cells: number[] = [];
+  for (let cellIndex = 0; cellIndex < cellMap.length; cellIndex++) {
+    if (indices.includes(cellMap[cellIndex])) {
+      cells.push(cellIndex);
+    }
+  }
+  return cells;
 }
 
 export function isListIndexDisabled(

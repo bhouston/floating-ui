@@ -8,13 +8,18 @@ type Duration =
   | number
   | {open?: number | undefined; close?: number | undefined};
 
+/**
+ * Converts one group of uppercase letters. The group at the start of the name
+ * gets no dash.
+ */
+function toKebabPart(part: string, offset: number): string {
+  return (offset ? '-' : '') + part.toLowerCase();
+}
+
 // Converts a JS style key like `backgroundColor` to a CSS transition-property
 // like `background-color`.
 const camelCaseToKebabCase = (str: string): string =>
-  str.replace(
-    /[A-Z]+(?![a-z])|[A-Z]/g,
-    ($, ofs) => (ofs ? '-' : '') + $.toLowerCase(),
-  );
+  str.replace(/[A-Z]+(?![a-z])|[A-Z]/g, ($, ofs) => toKebabPart($, ofs));
 
 function execWithArgsOrReturn<Value extends object | undefined, SidePlacement>(
   valueOrFn: Value | ((args: SidePlacement) => Value),
