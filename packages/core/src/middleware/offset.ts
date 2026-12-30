@@ -42,6 +42,16 @@ type OffsetValue =
 // Derivable.
 export type OffsetOptions = OffsetValue | Derivable<OffsetValue>;
 
+/**
+ * @ensures top: side !== 'top' || Number.isNaN(mainAxis) || result.y === -mainAxis
+ * @ensures bottom: side !== 'bottom' || Number.isNaN(mainAxis) || result.y === mainAxis
+ * @ensures left: side !== 'left' || Number.isNaN(mainAxis) || result.x === -mainAxis
+ * @ensures right: side !== 'right' || Number.isNaN(mainAxis) || result.x === mainAxis
+ * @ensures centered: alignment !== undefined || side !== 'right' || Number.isNaN(crossAxis) || result.y === crossAxis
+ * @ensures fromStart: side !== 'right' || alignment !== 'start' || typeof alignmentAxis !== 'number' || Number.isNaN(alignmentAxis) || result.y === alignmentAxis
+ * @ensures fromEnd: side !== 'right' || alignment !== 'end' || typeof alignmentAxis !== 'number' || Number.isNaN(alignmentAxis) || result.y === -alignmentAxis
+ * @ensures mirrored: side !== 'top' || alignment !== 'start' || typeof alignmentAxis !== 'number' || Number.isNaN(alignmentAxis) || result.x === (rtl ? -alignmentAxis : alignmentAxis)
+ */
 function getOffsetCoords(
   side: Side,
   alignment: Alignment | undefined,

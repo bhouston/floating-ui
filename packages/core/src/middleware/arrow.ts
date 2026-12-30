@@ -11,7 +11,11 @@ import {
 
 import type {Derivable, Middleware} from '../types';
 
-/** Reduces a padding that would keep the arrow from being centered. */
+/**
+ * Reduces a padding that would keep the arrow from being centered.
+ * @ensures shrinks: !(result > padding)
+ * @ensures small: !(padding <= clientSize / 2 - arrowSize / 2 - 1) || result === padding
+ */
 function getArrowPadding(
   padding: number,
   clientSize: number,
@@ -20,7 +24,11 @@ function getArrowPadding(
   return min(padding, clientSize / 2 - arrowSize / 2 - 1);
 }
 
-/** Keeps the arrow inside the floating element. */
+/**
+ * Keeps the arrow inside the floating element.
+ * @ensures inside: !(minPadding <= clientSize - arrowSize - maxPadding) || Number.isNaN(center) || minPadding <= result && result <= clientSize - arrowSize - maxPadding
+ * @ensures centered: !(minPadding <= center && center <= clientSize - arrowSize - maxPadding) || result === center
+ */
 function getArrowOffset(
   center: number,
   clientSize: number,

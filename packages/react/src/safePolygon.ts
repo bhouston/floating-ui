@@ -24,6 +24,10 @@ function isPointInPolygon(point: Point, polygon: Polygon) {
   return isInside;
 }
 
+/**
+ * @ensures before: !(point[0] < rect.x || point[1] < rect.y) || !result
+ * @ensures after: !(point[0] > rect.x + rect.width || point[1] > rect.y + rect.height) || !result
+ */
 function isInside(point: Point, rect: Rect): boolean {
   return (
     point[0] >= rect.x &&
@@ -33,6 +37,10 @@ function isInside(point: Point, rect: Rect): boolean {
   );
 }
 
+/**
+ * @requires Number.isFinite(deltaX) && Number.isFinite(deltaY) && elapsedTime > 0
+ * @ensures !(result < 0)
+ */
 function getSpeed(deltaX: number, deltaY: number, elapsedTime: number): number {
   const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
   return distance / elapsedTime; // px / ms
@@ -41,6 +49,10 @@ function getSpeed(deltaX: number, deltaY: number, elapsedTime: number): number {
 /**
  * Whether the cursor left the reference on the side away from the floating
  * element. A constant of 1 handles floating point rounding errors.
+ * @ensures top: side !== 'top' || result === (y >= refRect.bottom - 1)
+ * @ensures bottom: side !== 'bottom' || result === (y <= refRect.top + 1)
+ * @ensures left: side !== 'left' || result === (x >= refRect.right - 1)
+ * @ensures right: side !== 'right' || result === (x <= refRect.left + 1)
  */
 function leavesFromOppositeSide(
   side: Side,
@@ -60,7 +72,13 @@ function leavesFromOppositeSide(
   }
 }
 
-/** The area between the reference and the floating element. */
+/**
+ * The area between the reference and the floating element.
+ * @ensures top: side !== 'top' || Object.is(result.top, rect.bottom - 1) && Object.is(result.bottom, refRect.top + 1)
+ * @ensures bottom: side !== 'bottom' || Object.is(result.top, refRect.bottom - 1) && Object.is(result.bottom, rect.top + 1)
+ * @ensures left: side !== 'left' || Object.is(result.left, rect.right - 1) && Object.is(result.right, refRect.left + 1)
+ * @ensures right: side !== 'right' || Object.is(result.left, refRect.right - 1) && Object.is(result.right, rect.left + 1)
+ */
 function getTrough(
   side: Side,
   rect: SideObject,

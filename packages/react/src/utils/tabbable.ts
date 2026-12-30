@@ -14,6 +14,11 @@ export const getTabbableOptions = () =>
         : 'none',
   }) as const;
 
+/**
+ * @requires dir === 1 || dir === -1
+ * @ensures outside: index !== -1 || Object.is(result, dir === 1 ? 0 : length - 1)
+ * @ensures inside: index === -1 || Object.is(result, index + dir)
+ */
 function getNextTabbableIndex(
   index: number,
   length: number,

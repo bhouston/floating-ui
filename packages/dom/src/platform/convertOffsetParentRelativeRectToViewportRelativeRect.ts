@@ -14,6 +14,7 @@ import {getCurrentCSSZoom} from '../utils/getCurrentCSSZoom';
 import {getScale} from './getScale';
 import {getHTMLOffset} from '../utils/getHTMLOffset';
 
+/** @ensures scale !== 1 || Object.is(result, coord - scroll + offset + htmlOffset) */
 function toViewportCoord(
   coord: number,
   scale: number,

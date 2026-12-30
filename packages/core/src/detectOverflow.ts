@@ -41,6 +41,8 @@ export interface DetectOverflowOptions {
 /**
  * A zero-length axis carries no scale, so fall back to the other one: CSS zoom
  * is uniform, and that is the only scaling a Window offsetParent has.
+ * @ensures usable: result.x !== 0 && result.y !== 0 && !Number.isNaN(result.x) && !Number.isNaN(result.y)
+ * @ensures flatRect: rect.height !== 0 || rect.width === 0 || clientRect.width === 0 || Number.isNaN(clientRect.width) || result.x === result.y
  */
 function getRectScale(clientRect: Dimensions, rect: Dimensions): Coords {
   const scaleX = rect.width ? clientRect.width / rect.width : 0;
@@ -51,6 +53,10 @@ function getRectScale(clientRect: Dimensions, rect: Dimensions): Coords {
   };
 }
 
+/**
+ * @ensures overflowing: !(scale > 0) || padding !== 0 || !(result > 0) || limit > edge
+ * @ensures inside: !(scale > 0) || padding !== 0 || !(result < 0) || limit < edge
+ */
 function getSideOverflow(
   limit: number,
   edge: number,
@@ -58,6 +64,12 @@ function getSideOverflow(
   scale: number,
 ): number {
   const distance = limit - edge + padding;
+  /**
+   * @assert padding !== 0 || !(distance > 0) || limit > edge
+   * @assert padding !== 0 || !(distance < 0) || limit < edge
+   * @assert !(scale > 0) || !(distance / scale > 0) || distance > 0
+   * @assert !(scale > 0) || !(distance / scale < 0) || distance < 0
+   */
   return distance / scale;
 }
 

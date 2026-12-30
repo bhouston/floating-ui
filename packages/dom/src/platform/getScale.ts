@@ -6,7 +6,10 @@ import type {VirtualElement} from '../types';
 import {getCssDimensions} from '../utils/getCssDimensions';
 import {unwrapElement} from '../utils/unwrapElement';
 
-/** 0, NaN, or Infinity always fall back to 1. */
+/**
+ * 0, NaN, or Infinity always fall back to 1.
+ * @ensures Number.isFinite(result) && result !== 0
+ */
 function getAxisScale(rendered: number, css: number): number {
   const scale = rendered / css;
   return scale && Number.isFinite(scale) ? scale : 1;

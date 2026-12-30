@@ -53,6 +53,7 @@ export const min = Math.min;
 export const max = Math.max;
 export const round = Math.round;
 export const floor = Math.floor;
+/** @ensures Object.is(result.x, v) && Object.is(result.y, v) */
 export const createCoords = (v: number): Coords => ({x: v, y: v});
 
 const oppositeSideMap: {readonly [key in Side]: Side} = {
@@ -62,6 +63,11 @@ const oppositeSideMap: {readonly [key in Side]: Side} = {
   top: 'bottom',
 };
 
+/**
+ * @ensures unchanged: !(start <= value && value <= end) || result === value
+ * @ensures range: !(start <= end) || Number.isNaN(value) || start <= result && result <= end
+ * @ensures startWins: !(end < start) || Number.isNaN(value) || result === start
+ */
 export function clamp(start: number, value: number, end: number): number {
   return max(start, min(value, end));
 }
@@ -72,6 +78,9 @@ export function evaluate<T, P>(value: T | ((param: P) => T), param: P): T {
     : value;
 }
 
+/**
+ * @ensures placement.startsWith(result)
+ */
 export function getSide(placement: Placement): Side {
   const side = placement.split('-')[0];
   return side === 'top' || side === 'right' || side === 'bottom'
@@ -79,28 +88,46 @@ export function getSide(placement: Placement): Side {
     : 'left';
 }
 
+/**
+ * @ensures (result === 'start') === placement.endsWith('-start')
+ * @ensures (result === 'end') === placement.endsWith('-end')
+ */
 export function getAlignment(placement: Placement): Alignment | undefined {
   const alignment = placement.split('-')[1];
   return alignment === 'start' || alignment === 'end' ? alignment : undefined;
 }
 
+/** @ensures result !== axis */
 export function getOppositeAxis(axis: Axis): Axis {
   return axis === 'x' ? 'y' : 'x';
 }
 
+/** @ensures (result === 'width') === (axis === 'x') */
 export function getAxisLength(axis: Axis): Length {
   return axis === 'y' ? 'height' : 'width';
 }
 
+/**
+ * @ensures (result === 'y') === (placement.startsWith('top') || placement.startsWith('bottom'))
+ */
 export function getSideAxis(placement: Placement): Axis {
   const firstChar = placement[0];
   return firstChar === 't' || firstChar === 'b' ? 'y' : 'x';
 }
 
+/**
+ * @ensures (result === 'x') === (placement.startsWith('top') || placement.startsWith('bottom'))
+ */
 export function getAlignmentAxis(placement: Placement): Axis {
   return getOppositeAxis(getSideAxis(placement));
 }
 
+/**
+ * @ensures onAxis: (result[0] === 'left' || result[0] === 'right') === (placement.startsWith('top') || placement.startsWith('bottom'))
+ * @ensures opposite: result[0] === 'left' && result[1] === 'right' || result[0] === 'right' && result[1] === 'left' || result[0] === 'top' && result[1] === 'bottom' || result[0] === 'bottom' && result[1] === 'top'
+ * @ensures startGrowsToEnd: placement !== 'right-start' || rects.reference.height > rects.floating.height || result[0] === 'bottom'
+ * @ensures mirrored: placement !== 'top-start' || rects.reference.width > rects.floating.width || result[0] === (rtl ? 'left' : 'right')
+ */
 export function getAlignmentSides(
   placement: Placement,
   rects: ElementRects,
@@ -147,6 +174,11 @@ export function getOppositeAlignmentPlacement<T extends string>(
     : (placement.replace('end', 'start') as T);
 }
 
+/**
+ * @ensures twoSides: result.length === 2 && result[0] !== result[1]
+ * @ensures horizontal: !(placement.startsWith('top') || placement.startsWith('bottom')) || result.every((side) => side === 'left' || side === 'right') && result[0] === (isStart === !rtl ? 'left' : 'right')
+ * @ensures vertical: !(placement.startsWith('left') || placement.startsWith('right')) || result.every((side) => side === 'top' || side === 'bottom') && result[0] === (isStart ? 'top' : 'bottom')
+ */
 function getSideList(
   placement: Placement,
   isStart: boolean,
@@ -179,6 +211,9 @@ export function getOppositeAxisPlacements(
   return list;
 }
 
+/**
+ * @ensures result !== side && (result === 'top' || result === 'bottom') === (side === 'top' || side === 'bottom')
+ */
 function getOppositeSide(side: Side): Side {
   return oppositeSideMap[side];
 }
@@ -188,6 +223,10 @@ export function getOppositePlacement<T extends string>(placement: T): T {
   return (getOppositeSide(side) + placement.slice(side.length)) as T;
 }
 
+/**
+ * @ensures given: (padding.top === undefined || Object.is(result.top, padding.top)) && (padding.right === undefined || Object.is(result.right, padding.right)) && (padding.bottom === undefined || Object.is(result.bottom, padding.bottom)) && (padding.left === undefined || Object.is(result.left, padding.left))
+ * @ensures missing: (padding.top !== undefined || result.top === 0) && (padding.right !== undefined || result.right === 0) && (padding.bottom !== undefined || result.bottom === 0) && (padding.left !== undefined || result.left === 0)
+ */
 export function expandPaddingObject(padding: PaddingObject): SideObject {
   return {
     top: padding.top ?? 0,
@@ -203,6 +242,12 @@ export function getPaddingObject(padding: Padding): SideObject {
     : {top: padding, right: padding, bottom: padding, left: padding};
 }
 
+/**
+ * @ensures position: Object.is(result.x, rect.x) && Object.is(result.left, rect.x) && Object.is(result.y, rect.y) && Object.is(result.top, rect.y)
+ * @ensures size: Object.is(result.width, rect.width) && Object.is(result.height, rect.height)
+ * @ensures wide: !(rect.width >= 0) || !Number.isFinite(rect.x) || result.left <= result.right
+ * @ensures high: !(rect.height >= 0) || !Number.isFinite(rect.y) || result.top <= result.bottom
+ */
 export function rectToClientRect(rect: Rect): ClientRectObject {
   const {x, y, width, height} = rect;
   return {

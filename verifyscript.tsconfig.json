@@ -1,0 +1,13 @@
+{
+  "extends": "./config/tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "emitDeclarationOnly": false,
+    "noEmit": true,
+    "types": ["node"],
+    "jsx": "react-jsx"
+  },
+  "include": ["packages/*/src", "packages/react/src/env.d.ts"],
+  "exclude": ["packages/devtools"]
+}

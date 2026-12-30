@@ -12,6 +12,7 @@ import {clearTimeoutIfSet} from '../utils/clearTimeoutIfSet';
 /**
  * The first item to look at, which is the one after the previous match.
  * A cleared match (`null`) counts as a match of the first item.
+ * @ensures prevIndex === null || Number.isNaN(prevIndex) || result === prevIndex + 1
  */
 function getSearchStart(prevIndex: number | null): number {
   return (prevIndex || 0) + 1;

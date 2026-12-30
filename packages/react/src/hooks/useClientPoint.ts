@@ -13,6 +13,7 @@ import type {ContextData, ElementProps, FloatingRootContext} from '../types';
 /**
  * The distance from the point to the reference, kept while the point is fixed.
  * A point at exactly 0 counts as missing.
+ * @ensures point === null || point === 0 || Number.isNaN(point) || !isTracked || Object.is(result, start - point)
  */
 function getPointOffset(
   start: number,

@@ -10,6 +10,10 @@ import {
 import type {DetectOverflowOptions} from '../detectOverflow';
 import type {Derivable, Middleware} from '../types';
 
+/**
+ * @ensures subset: result.every((placement) => allowedPlacements.includes(placement))
+ * @ensures base: !!alignment || result.every((placement) => !placement.includes('-'))
+ */
 export function getPlacementList(
   alignment: Alignment | null,
   autoAlignment: boolean,

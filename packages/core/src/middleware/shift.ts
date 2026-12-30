@@ -36,6 +36,10 @@ export interface ShiftOptions extends DetectOverflowOptions {
     | undefined;
 }
 
+/**
+ * @ensures inView: !(startOverflow <= 0 && endOverflow <= 0) || !Number.isFinite(coord) || result === coord
+ * @ensures startFits: !Number.isFinite(coord) || Number.isNaN(startOverflow) || Number.isNaN(endOverflow) || result >= coord + startOverflow
+ */
 function shiftIntoView(
   coord: number,
   startOverflow: number,
@@ -43,6 +47,10 @@ function shiftIntoView(
 ): number {
   const start = coord + startOverflow;
   const end = coord - endOverflow;
+  /**
+   * @assert !Number.isFinite(coord) || !(startOverflow <= 0) || start <= coord
+   * @assert !Number.isFinite(coord) || !(endOverflow <= 0) || end >= coord
+   */
   return clamp(start, coord, end);
 }
 
@@ -145,6 +153,10 @@ export interface LimitShiftOptions {
   crossAxis?: boolean | undefined;
 }
 
+/**
+ * @ensures range: !(limitMin <= limitMax) || Number.isNaN(coord) || limitMin <= result && result <= limitMax
+ * @ensures attached: !(limitMin <= coord && coord <= limitMax) || result === coord
+ */
 function limitCoord(coord: number, limitMin: number, limitMax: number): number {
   if (coord < limitMin) {
     return limitMin;

@@ -37,7 +37,14 @@ export interface SizeOptions extends DetectOverflowOptions {
     | undefined;
 }
 
-/** How long the element can be before it overflows along one axis. */
+/**
+ * How long the element can be before it overflows along one axis.
+ * @requires !isShifted || hasShift
+ * @ensures moves: !isShifted || Object.is(result, length - startOverflow - endOverflow)
+ * @ensures growsToEnd: isShifted || isCentered || growsToStart || !(result > length - endOverflow)
+ * @ensures growsToStart: isShifted || isCentered || !growsToStart || !(result > length - startOverflow)
+ * @ensures growsBothWays: hasShift || !isCentered || Object.is(result, length - 2 * Math.max(startOverflow, endOverflow))
+ */
 function getAvailableLength(
   length: number,
   startOverflow: number,

@@ -40,6 +40,11 @@ import {
 
 export const ESCAPE = 'Escape';
 
+/**
+ * @ensures vertical: orientation !== 'vertical' || result === vertical
+ * @ensures horizontal: orientation !== 'horizontal' || result === horizontal
+ * @ensures both: orientation === 'vertical' || orientation === 'horizontal' || result === (vertical || horizontal)
+ */
 function doSwitch(
   orientation: UseListNavigationProps['orientation'],
   vertical: boolean,
@@ -55,6 +60,10 @@ function doSwitch(
   }
 }
 
+/**
+ * @ensures vertical: orientation !== 'vertical' || result === (key === 'ArrowUp' || key === 'ArrowDown')
+ * @ensures horizontal: orientation !== 'horizontal' || result === (key === 'ArrowLeft' || key === 'ArrowRight')
+ */
 function isMainOrientationKey(
   key: string,
   orientation: UseListNavigationProps['orientation'],
@@ -64,6 +73,11 @@ function isMainOrientationKey(
   return doSwitch(orientation, vertical, horizontal);
 }
 
+/**
+ * @ensures toEnd: key !== 'ArrowDown' || orientation === 'horizontal' || result
+ * @ensures toStart: key !== 'ArrowUp' || !result
+ * @ensures mirrored: orientation !== 'horizontal' || key !== 'ArrowLeft' || result === rtl
+ */
 function isMainOrientationToEndKey(
   key: string,
   orientation: UseListNavigationProps['orientation'],
@@ -79,6 +93,10 @@ function isMainOrientationToEndKey(
   );
 }
 
+/**
+ * @ensures vertical: orientation !== 'vertical' || result === (key === (rtl ? 'ArrowLeft' : 'ArrowRight'))
+ * @ensures horizontal: orientation !== 'horizontal' || result === (key === 'ArrowDown')
+ */
 function isCrossOrientationOpenKey(
   key: string,
   orientation: UseListNavigationProps['orientation'],
@@ -89,6 +107,10 @@ function isCrossOrientationOpenKey(
   return doSwitch(orientation, vertical, horizontal);
 }
 
+/**
+ * @ensures vertical: orientation !== 'vertical' || result === (key === (rtl ? 'ArrowRight' : 'ArrowLeft'))
+ * @ensures escape: orientation !== 'both' || result === (key === 'Escape')
+ */
 function isCrossOrientationCloseKey(
   key: string,
   orientation: UseListNavigationProps['orientation'],

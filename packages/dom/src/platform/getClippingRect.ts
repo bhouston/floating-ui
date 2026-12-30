@@ -80,6 +80,10 @@ function getClientRectFromClippingAncestor(
   return rectToClientRect(rect);
 }
 
+/**
+ * @ensures insideFirst: !(result.top < a.top) && !(result.right > a.right) && !(result.bottom > a.bottom) && !(result.left < a.left)
+ * @ensures insideSecond: !(result.top < b.top) && !(result.right > b.right) && !(result.bottom > b.bottom) && !(result.left < b.left)
+ */
 function intersectSides(a: SideObject, b: SideObject): SideObject {
   return {
     top: max(a.top, b.top),

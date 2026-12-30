@@ -11,6 +11,10 @@ import {
 
 import type {Derivable, Middleware} from '../types';
 
+/**
+ * @ensures start: Object.is(result.left, left) && Object.is(result.top, top)
+ * @ensures size: Object.is(result.width, right - left) && Object.is(result.height, bottom - top)
+ */
 function getClientRect(
   left: number,
   top: number,
@@ -25,11 +29,20 @@ function getClientRect(
   });
 }
 
+/**
+ * @ensures lefts: rects.every((rect) => Number.isNaN(result.left) || !(rect.left < result.left))
+ * @ensures tops: rects.every((rect) => Number.isNaN(result.top) || !(rect.top < result.top))
+ */
 function getBoundingRect(rects: Array<ClientRectObject>): ClientRectObject {
   let left = Infinity;
   let top = Infinity;
   let right = -Infinity;
   let bottom = -Infinity;
+  /**
+   * @invariant 0 <= i && i <= rects.length
+   * @invariant rects.every((rect, j) => j >= i || Number.isNaN(left) || !(rect.left < left))
+   * @invariant rects.every((rect, j) => j >= i || Number.isNaN(top) || !(rect.top < top))
+   */
   for (let i = 0; i < rects.length; i++) {
     const rect = rects[i];
     left = min(left, rect.left);
@@ -40,10 +53,15 @@ function getBoundingRect(rects: Array<ClientRectObject>): ClientRectObject {
   return getClientRect(left, top, right, bottom);
 }
 
+/** @ensures !(a.left <= b.right && b.left <= a.right) || !result */
 function areDisjoined(a: ClientRectObject, b: ClientRectObject): boolean {
   return a.left > b.right || b.left > a.right;
 }
 
+/**
+ * @ensures outside: !(x <= rect.left - padding.left || x >= rect.right + padding.right || y <= rect.top - padding.top || y >= rect.bottom + padding.bottom) || !result
+ * @ensures inside: !(x > rect.left - padding.left && x < rect.right + padding.right && y > rect.top - padding.top && y < rect.bottom + padding.bottom) || result
+ */
 function isPointInRect(
   rect: ClientRectObject,
   x: number,

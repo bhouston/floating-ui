@@ -13,6 +13,7 @@ import {getVisualOffsets, shouldAddVisualOffsets} from './getVisualOffsets';
 import {unwrapElement} from './unwrapElement';
 import type {VirtualElement} from '../types';
 
+/** @ensures scale !== 1 || Object.is(result, coord + offset) */
 function unscaleCoord(coord: number, offset: number, scale: number): number {
   return (coord + offset) / scale;
 }

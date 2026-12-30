@@ -35,6 +35,10 @@ const captureHandlerKeys = {
   click: 'onClickCapture',
 };
 
+/**
+ * @ensures ltr: isRTL || result === (offsetX > clientWidth)
+ * @ensures rtl: !isRTL || result === (offsetX <= offsetWidth - clientWidth)
+ */
 function isVerticalScrollbarPress(
   offsetX: number,
   clientWidth: number,

@@ -35,6 +35,10 @@ function isView(reference: View | VirtualElement): reference is View {
   return 'measure' in reference;
 }
 
+/**
+ * @ensures moved: Object.is(result.x, rect.x + x) && Object.is(result.y, rect.y + y)
+ * @ensures size: Object.is(result.width, rect.width) && Object.is(result.height, rect.height)
+ */
 function translateRect(rect: Rect, x: number, y: number): Rect {
   return {
     width: rect.width,

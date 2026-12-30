@@ -43,6 +43,11 @@ export function isVirtualPointerEvent(event: PointerEvent) {
   );
 }
 
+/**
+ * @ensures touch: pointerType !== 'touch' || !result
+ * @ensures strict: !strict || result === (pointerType === 'mouse' || pointerType === 'pen')
+ * @ensures loose: !!strict || !!pointerType || result
+ */
 export function isMouseLikePointerType(
   pointerType: string | undefined,
   strict?: boolean,

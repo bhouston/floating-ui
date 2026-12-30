@@ -30,7 +30,12 @@ function getArgsWithCustomFloatingHeight(
   };
 }
 
-/** Limits a wheel movement to the distance that is left to scroll. */
+/**
+ * Limits a wheel movement to the distance that is left to scroll.
+ * @requires remainingScroll >= 0
+ * @ensures direction: deltaY < 0 ? !(result > 0) : !(result < 0)
+ * @ensures limited: !(result > remainingScroll) && !(result < -remainingScroll)
+ */
 function getWheelOffset(deltaY: number, remainingScroll: number): number {
   return deltaY < 0
     ? max(deltaY, remainingScroll * -1)

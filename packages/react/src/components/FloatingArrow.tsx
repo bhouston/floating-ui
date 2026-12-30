@@ -6,7 +6,11 @@ import {useId} from '../hooks/useId';
 import type {Alignment, Coords, FloatingContext, Side} from '../types';
 import {warn} from '../utils/log';
 
-/** A static offset of 0 counts as missing. */
+/**
+ * A static offset of 0 counts as missing.
+ * @ensures dynamic: staticOffset !== null && staticOffset !== undefined || result === coord || Number.isNaN(coord)
+ * @ensures forced: typeof staticOffset !== 'number' || staticOffset === 0 || Number.isNaN(staticOffset) || result === staticOffset
+ */
 function getArrowPosition(
   coord: number,
   staticOffset: string | number | null | undefined,
@@ -14,7 +18,11 @@ function getArrowPosition(
   return staticOffset || coord;
 }
 
-/** The distance from the tip at which the rounding starts. */
+/**
+ * The distance from the tip at which the rounding starts.
+ * @ensures sharpX: tipRadius !== 0 || result.x === width / 2 || Number.isNaN(width)
+ * @ensures sharpY: tipRadius !== 0 || result.y === 0 || !Number.isFinite(height)
+ */
 function getTipOffset(
   width: number,
   height: number,
