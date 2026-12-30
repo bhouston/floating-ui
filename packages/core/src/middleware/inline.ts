@@ -1,4 +1,4 @@
-import type {ClientRectObject, Padding} from '@floating-ui/utils';
+import type {ClientRectObject, Padding, SideObject} from '@floating-ui/utils';
 import {
   evaluate,
   getPaddingObject,
@@ -16,7 +16,7 @@ function getClientRect(
   top: number,
   right: number,
   bottom: number,
-) {
+): ClientRectObject {
   return rectToClientRect({
     x: left,
     y: top,
@@ -25,12 +25,36 @@ function getClientRect(
   });
 }
 
-function getBoundingRect(rects: Array<ClientRectObject>) {
-  return getClientRect(
-    min(...rects.map((rect) => rect.left)),
-    min(...rects.map((rect) => rect.top)),
-    max(...rects.map((rect) => rect.right)),
-    max(...rects.map((rect) => rect.bottom)),
+function getBoundingRect(rects: Array<ClientRectObject>): ClientRectObject {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (let i = 0; i < rects.length; i++) {
+    const rect = rects[i];
+    left = min(left, rect.left);
+    top = min(top, rect.top);
+    right = max(right, rect.right);
+    bottom = max(bottom, rect.bottom);
+  }
+  return getClientRect(left, top, right, bottom);
+}
+
+function areDisjoined(a: ClientRectObject, b: ClientRectObject): boolean {
+  return a.left > b.right || b.left > a.right;
+}
+
+function isPointInRect(
+  rect: ClientRectObject,
+  x: number,
+  y: number,
+  padding: SideObject,
+): boolean {
+  return (
+    x > rect.left - padding.left &&
+    x < rect.right + padding.right &&
+    y > rect.top - padding.top &&
+    y < rect.bottom + padding.bottom
   );
 }
 
@@ -104,19 +128,14 @@ export const inline = (
       // There are two rects and they are disjoined.
       if (
         clientRects.length === 2 &&
-        (clientRects[0].left > clientRects[1].right ||
-          clientRects[1].left > clientRects[0].right) &&
+        areDisjoined(clientRects[0], clientRects[1]) &&
         x != null &&
         y != null
       ) {
         // Find the first rect in which the point is fully inside.
         return (
-          clientRects.find(
-            (rect) =>
-              x > rect.left - paddingObject.left &&
-              x < rect.right + paddingObject.right &&
-              y > rect.top - paddingObject.top &&
-              y < rect.bottom + paddingObject.bottom,
+          clientRects.find((rect) =>
+            isPointInRect(rect, x, y, paddingObject),
           ) || fallback
         );
       }

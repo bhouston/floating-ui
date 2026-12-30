@@ -8,12 +8,23 @@ export type AlignedPlacement = `${Side}-${Alignment}`;
 export type Placement = Prettify<Side | AlignedPlacement>;
 export type Strategy = 'absolute' | 'fixed';
 export type Axis = 'x' | 'y';
-export type Coords = {[key in Axis]: number};
+export type Coords = {x: number; y: number};
 export type Length = 'width' | 'height';
-export type Dimensions = {[key in Length]: number};
-export type SideObject = {[key in Side]: number};
+export type Dimensions = {width: number; height: number};
+export type SideObject = {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+};
 export type Rect = Prettify<Coords & Dimensions>;
-export type Padding = number | Prettify<{[K in Side]?: number | undefined}>;
+type PaddingObject = {
+  top?: number | undefined;
+  right?: number | undefined;
+  bottom?: number | undefined;
+  left?: number | undefined;
+};
+export type Padding = number | PaddingObject;
 export type ClientRectObject = Prettify<Rect & SideObject>;
 
 export interface ElementRects {
@@ -42,9 +53,9 @@ export const min = Math.min;
 export const max = Math.max;
 export const round = Math.round;
 export const floor = Math.floor;
-export const createCoords = (v: number) => ({x: v, y: v});
+export const createCoords = (v: number): Coords => ({x: v, y: v});
 
-const oppositeSideMap = {
+const oppositeSideMap: {readonly [key in Side]: Side} = {
   left: 'right',
   right: 'left',
   bottom: 'top',
@@ -62,11 +73,15 @@ export function evaluate<T, P>(value: T | ((param: P) => T), param: P): T {
 }
 
 export function getSide(placement: Placement): Side {
-  return placement.split('-')[0] as Side;
+  const side = placement.split('-')[0];
+  return side === 'top' || side === 'right' || side === 'bottom'
+    ? side
+    : 'left';
 }
 
 export function getAlignment(placement: Placement): Alignment | undefined {
-  return placement.split('-')[1] as Alignment | undefined;
+  const alignment = placement.split('-')[1];
+  return alignment === 'start' || alignment === 'end' ? alignment : undefined;
 }
 
 export function getOppositeAxis(axis: Axis): Axis {
@@ -93,7 +108,10 @@ export function getAlignmentSides(
 ): [Side, Side] {
   const alignment = getAlignment(placement);
   const alignmentAxis = getAlignmentAxis(placement);
-  const length = getAxisLength(alignmentAxis);
+  const isReferenceLonger =
+    alignmentAxis === 'x'
+      ? rects.reference.width > rects.floating.width
+      : rects.reference.height > rects.floating.height;
 
   let mainAlignmentSide: Side =
     alignmentAxis === 'x'
@@ -104,11 +122,11 @@ export function getAlignmentSides(
         ? 'bottom'
         : 'top';
 
-  if (rects.reference[length] > rects.floating[length]) {
-    mainAlignmentSide = getOppositePlacement(mainAlignmentSide);
+  if (isReferenceLonger) {
+    mainAlignmentSide = getOppositeSide(mainAlignmentSide);
   }
 
-  return [mainAlignmentSide, getOppositePlacement(mainAlignmentSide)];
+  return [mainAlignmentSide, getOppositeSide(mainAlignmentSide)];
 }
 
 export function getExpandedPlacements(placement: Placement): Array<Placement> {
@@ -161,14 +179,16 @@ export function getOppositeAxisPlacements(
   return list;
 }
 
-export function getOppositePlacement<T extends string>(placement: T): T {
-  const side = getSide(placement as Placement);
-  return (oppositeSideMap[side] + placement.slice(side.length)) as T;
+function getOppositeSide(side: Side): Side {
+  return oppositeSideMap[side];
 }
 
-export function expandPaddingObject(
-  padding: Exclude<Padding, number>,
-): SideObject {
+export function getOppositePlacement<T extends string>(placement: T): T {
+  const side = getSide(placement as Placement);
+  return (getOppositeSide(side) + placement.slice(side.length)) as T;
+}
+
+export function expandPaddingObject(padding: PaddingObject): SideObject {
   return {
     top: padding.top ?? 0,
     right: padding.right ?? 0,

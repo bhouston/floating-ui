@@ -1,4 +1,4 @@
-import type {Padding, SideObject} from '@floating-ui/utils';
+import type {Coords, Dimensions, Padding, SideObject} from '@floating-ui/utils';
 import {evaluate, getPaddingObject, rectToClientRect} from '@floating-ui/utils';
 
 import type {
@@ -36,6 +36,29 @@ export interface DetectOverflowOptions {
    * @default 0
    */
   padding?: Padding | undefined;
+}
+
+/**
+ * A zero-length axis carries no scale, so fall back to the other one: CSS zoom
+ * is uniform, and that is the only scaling a Window offsetParent has.
+ */
+function getRectScale(clientRect: Dimensions, rect: Dimensions): Coords {
+  const scaleX = rect.width ? clientRect.width / rect.width : 0;
+  const scaleY = rect.height ? clientRect.height / rect.height : 0;
+  return {
+    x: scaleX || scaleY || 1,
+    y: scaleY || scaleX || 1,
+  };
+}
+
+function getSideOverflow(
+  limit: number,
+  edge: number,
+  padding: number,
+  scale: number,
+): number {
+  const distance = limit - edge + padding;
+  return distance / scale;
 }
 
 /**
@@ -95,32 +118,35 @@ export async function detectOverflow(
       : rect,
   );
 
-  // A zero-length axis carries no scale, so fall back to the other one: CSS
-  // zoom is uniform, and that is the only scaling a Window offsetParent has.
-  const scaleX = rect.width ? elementClientRect.width / rect.width : 0;
-  const scaleY = rect.height ? elementClientRect.height / rect.height : 0;
-  const offsetScale = ((await platform.isElement?.(offsetParent)) &&
-    (await platform.getScale?.(offsetParent))) || {
-    x: scaleX || scaleY || 1,
-    y: scaleY || scaleX || 1,
-  };
+  const offsetScale =
+    ((await platform.isElement?.(offsetParent)) &&
+      (await platform.getScale?.(offsetParent))) ||
+    getRectScale(elementClientRect, rect);
 
   return {
-    top:
-      (clippingClientRect.top - elementClientRect.top + paddingObject.top) /
+    top: getSideOverflow(
+      clippingClientRect.top,
+      elementClientRect.top,
+      paddingObject.top,
       offsetScale.y,
-    bottom:
-      (elementClientRect.bottom -
-        clippingClientRect.bottom +
-        paddingObject.bottom) /
+    ),
+    bottom: getSideOverflow(
+      elementClientRect.bottom,
+      clippingClientRect.bottom,
+      paddingObject.bottom,
       offsetScale.y,
-    left:
-      (clippingClientRect.left - elementClientRect.left + paddingObject.left) /
+    ),
+    left: getSideOverflow(
+      clippingClientRect.left,
+      elementClientRect.left,
+      paddingObject.left,
       offsetScale.x,
-    right:
-      (elementClientRect.right -
-        clippingClientRect.right +
-        paddingObject.right) /
+    ),
+    right: getSideOverflow(
+      elementClientRect.right,
+      clippingClientRect.right,
+      paddingObject.right,
       offsetScale.x,
+    ),
   };
 }

@@ -12,6 +12,16 @@ import {
 import type {DetectOverflowOptions} from '../detectOverflow';
 import type {Derivable, Middleware} from '../types';
 
+/** The sum of the sides that overflow. */
+function getTotalOverflow(overflows: Array<number>): number {
+  let total = 0;
+  for (let i = 0; i < overflows.length; i++) {
+    const overflow = overflows[i];
+    total += overflow > 0 ? overflow : 0;
+  }
+  return total;
+}
+
 export interface FlipOptions extends DetectOverflowOptions {
   /**
    * The axis that runs along the side of the floating element. Determines
@@ -190,16 +200,7 @@ export const flip = (
                 currentSideAxis === 'y'
               );
             })
-            .map(
-              (d) =>
-                [
-                  d.placement,
-                  d.overflows.reduce(
-                    (acc, overflow) => acc + (overflow > 0 ? overflow : 0),
-                    0,
-                  ),
-                ] as const,
-            )
+            .map((d) => [d.placement, getTotalOverflow(d.overflows)] as const)
             .sort((a, b) => a[1] - b[1])[0]?.[0];
         } else if (fallbackStrategy === 'initialPlacement') {
           resetPlacement = initialPlacement;

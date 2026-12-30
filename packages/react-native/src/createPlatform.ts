@@ -1,4 +1,4 @@
-import type {Platform, VirtualElement} from '@floating-ui/core';
+import type {Platform, Rect, VirtualElement} from '@floating-ui/core';
 import {
   Dimensions,
   NativeModules,
@@ -33,6 +33,15 @@ const measureInWindowIncludesStatusBar =
 
 function isView(reference: View | VirtualElement): reference is View {
   return 'measure' in reference;
+}
+
+function translateRect(rect: Rect, x: number, y: number): Rect {
+  return {
+    width: rect.width,
+    height: rect.height,
+    x: rect.x + x,
+    y: rect.y + y,
+  };
 }
 
 export const createPlatform = ({
@@ -71,24 +80,22 @@ export const createPlatform = ({
                     StatusBar.currentHeight
                       ? y + StatusBar.currentHeight
                       : y;
-                  const referenceRect = {
-                    width,
-                    height,
-                    x: x - offsetX,
-                    y: y - offsetY,
-                  };
+                  const referenceRect = translateRect(
+                    {width, height, x, y},
+                    -offsetX,
+                    -offsetY,
+                  );
 
                   resolve({reference: referenceRect, floating: floatingRect});
                 },
               );
             } else {
               const boundingRect = reference.getBoundingClientRect();
-              const referenceRect = {
-                width: boundingRect.width,
-                height: boundingRect.height,
-                x: boundingRect.x - offsetX,
-                y: boundingRect.y - offsetY,
-              };
+              const referenceRect = translateRect(
+                boundingRect,
+                -offsetX,
+                -offsetY,
+              );
 
               resolve({reference: referenceRect, floating: floatingRect});
             }
@@ -118,7 +125,7 @@ export const createPlatform = ({
   convertOffsetParentRelativeRectToViewportRelativeRect({rect, elements}) {
     return new Promise((resolve) => {
       const onMeasure = (offsetX = 0, offsetY = 0) => {
-        resolve({...rect, x: rect.x + offsetX, y: rect.y + offsetY});
+        resolve({...rect, ...translateRect(rect, offsetX, offsetY)});
       };
 
       if (offsetParent) {

@@ -35,6 +35,15 @@ const captureHandlerKeys = {
   click: 'onClickCapture',
 };
 
+function isVerticalScrollbarPress(
+  offsetX: number,
+  clientWidth: number,
+  offsetWidth: number,
+  isRTL: boolean,
+): boolean {
+  return isRTL ? offsetX <= offsetWidth - clientWidth : offsetX > clientWidth;
+}
+
 export const normalizeProp = (
   normalizable?:
     | boolean
@@ -307,9 +316,12 @@ export function useDismiss(
       // important that the backdrop is checked but not so much the window.
       const pressedVerticalScrollbar =
         canScrollY &&
-        (isRTL
-          ? event.offsetX <= target.offsetWidth - target.clientWidth
-          : event.offsetX > target.clientWidth);
+        isVerticalScrollbarPress(
+          event.offsetX,
+          target.clientWidth,
+          target.offsetWidth,
+          isRTL,
+        );
 
       const pressedHorizontalScrollbar =
         canScrollX && event.offsetY > target.clientHeight;

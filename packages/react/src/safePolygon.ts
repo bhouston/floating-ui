@@ -1,5 +1,5 @@
 import {isElement} from '@floating-ui/utils/dom';
-import type {Rect, Side} from './types';
+import type {Rect, Side, SideObject} from './types';
 import type {HandleClose} from './hooks/useHover';
 import {contains, getTarget} from './utils/element';
 import {getNodeChildren} from './utils/nodes';
@@ -24,13 +24,79 @@ function isPointInPolygon(point: Point, polygon: Polygon) {
   return isInside;
 }
 
-function isInside(point: Point, rect: Rect) {
+function isInside(point: Point, rect: Rect): boolean {
   return (
     point[0] >= rect.x &&
     point[0] <= rect.x + rect.width &&
     point[1] >= rect.y &&
     point[1] <= rect.y + rect.height
   );
+}
+
+function getSpeed(deltaX: number, deltaY: number, elapsedTime: number): number {
+  const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+  return distance / elapsedTime; // px / ms
+}
+
+/**
+ * Whether the cursor left the reference on the side away from the floating
+ * element. A constant of 1 handles floating point rounding errors.
+ */
+function leavesFromOppositeSide(
+  side: Side,
+  x: number,
+  y: number,
+  refRect: SideObject,
+): boolean {
+  switch (side) {
+    case 'top':
+      return y >= refRect.bottom - 1;
+    case 'bottom':
+      return y <= refRect.top + 1;
+    case 'left':
+      return x >= refRect.right - 1;
+    default:
+      return x <= refRect.left + 1;
+  }
+}
+
+/** The area between the reference and the floating element. */
+function getTrough(
+  side: Side,
+  rect: SideObject,
+  refRect: SideObject,
+  shared: SideObject,
+): SideObject {
+  switch (side) {
+    case 'top':
+      return {
+        left: shared.left,
+        right: shared.right,
+        top: rect.bottom - 1,
+        bottom: refRect.top + 1,
+      };
+    case 'bottom':
+      return {
+        left: shared.left,
+        right: shared.right,
+        top: refRect.bottom - 1,
+        bottom: rect.top + 1,
+      };
+    case 'left':
+      return {
+        left: rect.right - 1,
+        right: refRect.left + 1,
+        top: shared.top,
+        bottom: shared.bottom,
+      };
+    default:
+      return {
+        left: refRect.right - 1,
+        right: rect.left + 1,
+        top: shared.top,
+        bottom: shared.bottom,
+      };
+  }
 }
 
 export interface SafePolygonOptions {
@@ -72,8 +138,7 @@ export function safePolygon(options: SafePolygonOptions = {}) {
 
     const deltaX = x - lastX;
     const deltaY = y - lastY;
-    const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-    const speed = distance / elapsedTime; // px / ms
+    const speed = getSpeed(deltaX, deltaY, elapsedTime);
 
     lastX = x;
     lastY = y;
@@ -163,13 +228,7 @@ export function safePolygon(options: SafePolygonOptions = {}) {
       // If the pointer is leaving from the opposite side, the "buffer" logic
       // creates a point where the floating element remains open, but should be
       // ignored.
-      // A constant of 1 handles floating point rounding errors.
-      if (
-        (side === 'top' && y >= refRect.bottom - 1) ||
-        (side === 'bottom' && y <= refRect.top + 1) ||
-        (side === 'left' && x >= refRect.right - 1) ||
-        (side === 'right' && x <= refRect.left + 1)
-      ) {
+      if (leavesFromOppositeSide(side, x, y, refRect)) {
         return close();
       }
 
@@ -178,42 +237,13 @@ export function safePolygon(options: SafePolygonOptions = {}) {
       // which can start beyond the ref element's edge, traversing back and
       // forth from the ref to the floating element can cause it to close. This
       // ensures it always remains open in that case.
-      let rectPoly: Point[] = [];
-
-      switch (side) {
-        case 'top':
-          rectPoly = [
-            [left, refRect.top + 1],
-            [left, rect.bottom - 1],
-            [right, rect.bottom - 1],
-            [right, refRect.top + 1],
-          ];
-          break;
-        case 'bottom':
-          rectPoly = [
-            [left, rect.top + 1],
-            [left, refRect.bottom - 1],
-            [right, refRect.bottom - 1],
-            [right, rect.top + 1],
-          ];
-          break;
-        case 'left':
-          rectPoly = [
-            [rect.right - 1, bottom],
-            [rect.right - 1, top],
-            [refRect.left + 1, top],
-            [refRect.left + 1, bottom],
-          ];
-          break;
-        case 'right':
-          rectPoly = [
-            [refRect.right - 1, bottom],
-            [refRect.right - 1, top],
-            [rect.left + 1, top],
-            [rect.left + 1, bottom],
-          ];
-          break;
-      }
+      const trough = getTrough(side, rect, refRect, {left, right, top, bottom});
+      const rectPoly: Point[] = [
+        [trough.left, trough.top],
+        [trough.left, trough.bottom],
+        [trough.right, trough.bottom],
+        [trough.right, trough.top],
+      ];
 
       function getPolygon([x, y]: Point): Array<Point> {
         switch (side) {

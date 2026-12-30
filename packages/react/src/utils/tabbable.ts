@@ -14,6 +14,14 @@ export const getTabbableOptions = () =>
         : 'none',
   }) as const;
 
+function getNextTabbableIndex(
+  index: number,
+  length: number,
+  dir: 1 | -1,
+): number {
+  return index === -1 ? (dir === 1 ? 0 : length - 1) : index + dir;
+}
+
 function getTabbableIn(
   container: HTMLElement,
   dir: 1 | -1,
@@ -24,9 +32,8 @@ function getTabbableIn(
 
   const active = activeElement(getDocument(container)) as FocusableElement;
   const index = list.indexOf(active);
-  const nextIndex = index === -1 ? (dir === 1 ? 0 : len - 1) : index + dir;
 
-  return list[nextIndex];
+  return list[getNextTabbableIndex(index, len, dir)];
 }
 
 export function getNextTabbable(

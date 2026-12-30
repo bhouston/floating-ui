@@ -9,6 +9,14 @@ import {
 import type {ElementProps, FloatingRootContext} from '../types';
 import {clearTimeoutIfSet} from '../utils/clearTimeoutIfSet';
 
+/**
+ * The first item to look at, which is the one after the previous match.
+ * A cleared match (`null`) counts as a match of the first item.
+ */
+function getSearchStart(prevIndex: number | null): number {
+  return (prevIndex || 0) + 1;
+}
+
 export interface UseTypeaheadProps {
   /**
    * A ref which contains an array of strings whose indices match the HTML
@@ -197,14 +205,11 @@ export function useTypeahead(
       setTypingChange(false);
     }, resetMs);
 
-    const prevIndex = prevIndexRef.current;
+    const searchStart = getSearchStart(prevIndexRef.current);
 
     const index = getMatchingIndex(
       listContent,
-      [
-        ...listContent.slice((prevIndex || 0) + 1),
-        ...listContent.slice(0, (prevIndex || 0) + 1),
-      ],
+      [...listContent.slice(searchStart), ...listContent.slice(0, searchStart)],
       stringRef.current,
     );
 

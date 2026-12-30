@@ -10,15 +10,19 @@ export function isDifferentGridRow(
   index: number,
   cols: number,
   prevRow: number,
-) {
+): boolean {
   return Math.floor(index / cols) !== prevRow;
+}
+
+function isIndexOutOfBounds(index: number, length: number): boolean {
+  return index < 0 || index >= length;
 }
 
 export function isIndexOutOfListBounds(
   listRef: React.MutableRefObject<Array<HTMLElement | null>>,
   index: number,
 ) {
-  return index < 0 || index >= listRef.current.length;
+  return isIndexOutOfBounds(index, listRef.current.length);
 }
 
 export function getMinListIndex(
