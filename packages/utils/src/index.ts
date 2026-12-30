@@ -166,6 +166,11 @@ export function getExpandedPlacements(placement: Placement): Array<Placement> {
   ];
 }
 
+/**
+ * @ensures vertical: (placement !== 'top-start' || result === 'top-end') && (placement !== 'top-end' || result === 'top-start') && (placement !== 'bottom-start' || result === 'bottom-end') && (placement !== 'bottom-end' || result === 'bottom-start')
+ * @ensures horizontal: (placement !== 'left-start' || result === 'left-end') && (placement !== 'left-end' || result === 'left-start') && (placement !== 'right-start' || result === 'right-end') && (placement !== 'right-end' || result === 'right-start')
+ * @ensures plain: placement.includes('start') || placement.includes('end') || result === placement
+ */
 function swapAlignment(placement: string): string {
   return placement.includes('start')
     ? placement.replace('start', 'end')
@@ -222,6 +227,11 @@ function getOppositeSide(side: Side): Side {
   return oppositeSideMap[side];
 }
 
+/**
+ * @requires placement.startsWith(side)
+ * @ensures opposite: result.startsWith(opposite)
+ * @ensures alignment: result.slice(opposite.length) === placement.slice(side.length)
+ */
 function replaceSide(placement: string, side: Side, opposite: Side): string {
   return opposite + placement.slice(side.length);
 }

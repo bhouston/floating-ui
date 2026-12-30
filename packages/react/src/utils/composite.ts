@@ -282,7 +282,11 @@ export function createGridCellMap(
   return [...cellMap];
 }
 
-/** The distance in cells from the top left corner of an item to another corner. */
+/**
+ * The distance in cells from the top left corner of an item to another corner.
+ * @ensures single: width !== 1 || height !== 1 || !Number.isFinite(cols) || result === 0
+ * @ensures right: corner !== 'tr' || Object.is(result, width - 1)
+ */
 function getCornerOffset(
   width: number,
   height: number,
@@ -322,12 +326,23 @@ export function getGridCellIndexOfCorner(
   }
 }
 
-/** Gets all cell indices that correspond to the specified indices */
+/**
+ * Gets all cell indices that correspond to the specified indices
+ * @ensures cells: result.every((cell) => cell >= 0)
+ * @ensures size: result.length <= cellMap.length
+ * @ensures none: indices.length > 0 || result.length === 0
+ */
 export function getGridCellIndices(
   indices: (number | undefined)[],
   cellMap: (number | undefined)[],
 ): number[] {
   const cells: number[] = [];
+  /**
+   * @invariant 0 <= cellIndex && cellIndex <= cellMap.length
+   * @invariant cells.length <= cellIndex
+   * @invariant cells.every((cell) => cell >= 0)
+   * @invariant indices.length > 0 || cells.length === 0
+   */
   for (let cellIndex = 0; cellIndex < cellMap.length; cellIndex++) {
     if (indices.includes(cellMap[cellIndex])) {
       cells.push(cellIndex);

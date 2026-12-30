@@ -11,6 +11,7 @@ type Duration =
 /**
  * Converts one group of uppercase letters. The group at the start of the name
  * gets no dash.
+ * @ensures offset === 0 || Number.isNaN(offset) || result === '-' + part.toLowerCase()
  */
 function toKebabPart(part: string, offset: number): string {
   return (offset ? '-' : '') + part.toLowerCase();

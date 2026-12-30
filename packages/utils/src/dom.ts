@@ -1,5 +1,6 @@
 type OverflowAncestors = Array<Element | Window | VisualViewport>;
 
+/** @ensures result === (typeof window !== 'undefined') */
 function hasWindow(): boolean {
   return typeof window !== 'undefined';
 }
@@ -61,6 +62,11 @@ export function isShadowRoot(value: unknown): value is ShadowRoot {
   );
 }
 
+/**
+ * @ensures inline: !(display === 'inline' || display === 'contents') || !result
+ * @ensures visible: overflow !== 'visible' || overflowX !== 'visible' || overflowY !== 'visible' || !result
+ * @ensures clips: display === 'inline' || display === 'contents' || !(overflow === 'auto' || overflowX === 'hidden' || overflowY === 'scroll') || result
+ */
 function clipsOverflow(
   overflow: string,
   overflowX: string,

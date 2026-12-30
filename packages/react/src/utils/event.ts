@@ -9,6 +9,10 @@ export function isReactEvent(event: any): event is React.SyntheticEvent {
   return 'nativeEvent' in event;
 }
 
+/**
+ * @ensures android: !(android && !!pointerType) || result === (type === 'click' && buttons === 1)
+ * @ensures detail: android && !!pointerType || result === (detail === 0 && !pointerType)
+ */
 function hasVirtualClickShape(
   type: string,
   buttons: number,
@@ -40,6 +44,11 @@ export function isVirtualClick(event: MouseEvent | PointerEvent): boolean {
   );
 }
 
+/**
+ * @ensures sized: !(width > 1) && !(height > 1) || !result
+ * @ensures empty: android || width !== 0 || height !== 0 || result
+ * @ensures android: !android || pressure === 0 && detail === 0 || !result
+ */
 function hasVirtualPointerShape(
   width: number,
   height: number,
