@@ -1,16 +1,14 @@
 # VerifyScript contracts
 
 The JSDoc comments of some functions below `packages/*/src` contain contracts: `@requires` states
-what a function needs, and `@ensures` states what it guarantees. VerifyScript proves them for all
-inputs.
-
-After installing dependencies, run:
+what a function needs, and `@ensures` states what it guarantees. The check uses the stated preconditions.
 
 ```sh
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm verify
 ```
 
-Expected result: `71 verified, 0 diagnostics`.
+The batch review verified 53 of the 71 tracked contract proofs. The remaining 18 proofs are still unresolved.
 
 The contracts cover placements and sides, overflow and shifting, the available size, scale and
 rounding, the position of the arrow, list and grid navigation, pointer checks and the safe area
