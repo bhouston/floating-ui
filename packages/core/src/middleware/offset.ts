@@ -1,12 +1,12 @@
 import {
+  type Alignment,
   type Coords,
+  type Side,
   evaluate,
   getAlignment,
   getSide,
-  getSideAxis,
 } from '@floating-ui/utils';
 
-import {originSides} from '../constants';
 import type {Derivable, Middleware, MiddlewareState} from '../types';
 
 type OffsetValue =
@@ -42,6 +42,41 @@ type OffsetValue =
 // Derivable.
 export type OffsetOptions = OffsetValue | Derivable<OffsetValue>;
 
+/**
+ * @ensures top: side !== 'top' || Number.isNaN(mainAxis) || result.y === -mainAxis
+ * @ensures bottom: side !== 'bottom' || Number.isNaN(mainAxis) || result.y === mainAxis
+ * @ensures left: side !== 'left' || Number.isNaN(mainAxis) || result.x === -mainAxis
+ * @ensures right: side !== 'right' || Number.isNaN(mainAxis) || result.x === mainAxis
+ * @ensures centered: alignment !== undefined || side !== 'right' || Number.isNaN(crossAxis) || result.y === crossAxis
+ * @ensures fromStart: side !== 'right' || alignment !== 'start' || typeof alignmentAxis !== 'number' || Number.isNaN(alignmentAxis) || result.y === alignmentAxis
+ * @ensures fromEnd: side !== 'right' || alignment !== 'end' || typeof alignmentAxis !== 'number' || Number.isNaN(alignmentAxis) || result.y === -alignmentAxis
+ * @ensures mirrored: side !== 'top' || alignment !== 'start' || typeof alignmentAxis !== 'number' || Number.isNaN(alignmentAxis) || result.x === (rtl ? -alignmentAxis : alignmentAxis)
+ */
+function getOffsetCoords(
+  side: Side,
+  alignment: Alignment | undefined,
+  rtl: boolean,
+  mainAxis: number,
+  crossAxis: number,
+  alignmentAxis: number | null | undefined,
+): Coords {
+  let skidding = crossAxis;
+  if (alignment && typeof alignmentAxis === 'number') {
+    skidding = alignment === 'end' ? -alignmentAxis : alignmentAxis;
+  }
+
+  switch (side) {
+    case 'top':
+      return {x: rtl ? -skidding : skidding, y: -mainAxis};
+    case 'bottom':
+      return {x: rtl ? -skidding : skidding, y: mainAxis};
+    case 'left':
+      return {x: -mainAxis, y: skidding};
+    default:
+      return {x: mainAxis, y: skidding};
+  }
+}
+
 async function convertValueToCoords(
   state: MiddlewareState,
   options: OffsetOptions,
@@ -49,11 +84,6 @@ async function convertValueToCoords(
   const {placement, platform, elements} = state;
   const rtl = await platform.isRTL?.(elements.floating);
 
-  const side = getSide(placement);
-  const alignment = getAlignment(placement);
-  const isVertical = getSideAxis(placement) === 'y';
-  const mainAxisMulti = originSides.has(side) ? -1 : 1;
-  const crossAxisMulti = rtl && isVertical ? -1 : 1;
   const rawValue = evaluate(options, state);
 
   let mainAxis: number;
@@ -68,13 +98,14 @@ async function convertValueToCoords(
     alignmentAxis = rawValue.alignmentAxis;
   }
 
-  if (alignment && typeof alignmentAxis === 'number') {
-    crossAxis = alignment === 'end' ? alignmentAxis * -1 : alignmentAxis;
-  }
-
-  return isVertical
-    ? {x: crossAxis * crossAxisMulti, y: mainAxis * mainAxisMulti}
-    : {x: mainAxis * mainAxisMulti, y: crossAxis * crossAxisMulti};
+  return getOffsetCoords(
+    getSide(placement),
+    getAlignment(placement),
+    !!rtl,
+    mainAxis,
+    crossAxis,
+    alignmentAxis,
+  );
 }
 
 /**

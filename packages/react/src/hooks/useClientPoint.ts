@@ -10,6 +10,19 @@ import {
 
 import type {ContextData, ElementProps, FloatingRootContext} from '../types';
 
+/**
+ * The distance from the point to the reference, kept while the point is fixed.
+ * A point at exactly 0 counts as missing.
+ * @ensures point === null || point === 0 || Number.isNaN(point) || !isTracked || Object.is(result, start - point)
+ */
+function getPointOffset(
+  start: number,
+  point: number | null,
+  isTracked: boolean,
+): number | null {
+  return point && isTracked ? start - point : null;
+}
+
 function createVirtualElement(
   domElement: Element | null | undefined,
   data: {
@@ -46,13 +59,8 @@ function createVirtualElement(
       let x = domRect.x;
       let y = domRect.y;
 
-      if (offsetX == null && data.x && isXAxis) {
-        offsetX = domRect.x - data.x;
-      }
-
-      if (offsetY == null && data.y && isYAxis) {
-        offsetY = domRect.y - data.y;
-      }
+      offsetX ??= getPointOffset(domRect.x, data.x, isXAxis);
+      offsetY ??= getPointOffset(domRect.y, data.y, isYAxis);
 
       x -= offsetX || 0;
       y -= offsetY || 0;

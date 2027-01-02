@@ -44,6 +44,14 @@ export interface AutoUpdateOptions {
   animationFrame?: boolean | undefined;
 }
 
+/**
+ * @ensures range: Number.isNaN(threshold) || 0 < result && result <= 1
+ * @ensures kept: !(threshold > 0 && threshold <= 1) || result === threshold
+ */
+function getObserverThreshold(threshold: number): number {
+  return clamp(0, threshold, 1) || 1;
+}
+
 // https://samthor.au/2021/observing-dom/
 function observeMove(
   element: Element,
@@ -97,7 +105,7 @@ function observeMove(
 
     const options = {
       rootMargin,
-      threshold: clamp(0, threshold, 1) || 1,
+      threshold: getObserverThreshold(threshold),
     };
 
     let isFirstUpdate = true;

@@ -14,6 +14,17 @@ import {getCurrentCSSZoom} from '../utils/getCurrentCSSZoom';
 import {getScale} from './getScale';
 import {getHTMLOffset} from '../utils/getHTMLOffset';
 
+/** @ensures scale !== 1 || Object.is(result, coord - scroll + offset + htmlOffset) */
+function toViewportCoord(
+  coord: number,
+  scale: number,
+  scroll: number,
+  offset: number,
+  htmlOffset: number,
+): number {
+  return coord * scale - scroll + offset + htmlOffset;
+}
+
 export function convertOffsetParentRelativeRectToViewportRelativeRect({
   elements,
   rect,
@@ -66,15 +77,19 @@ export function convertOffsetParentRelativeRectToViewportRelativeRect({
   return {
     width: rect.width * scale.x,
     height: rect.height * scale.y,
-    x:
-      rect.x * scale.x -
-      scroll.scrollLeft * (isOffsetParentAnHTMLElement ? scale.x : 1) +
-      offsetX +
+    x: toViewportCoord(
+      rect.x,
+      scale.x,
+      scroll.scrollLeft * (isOffsetParentAnHTMLElement ? scale.x : 1),
+      offsetX,
       htmlOffset.x,
-    y:
-      rect.y * scale.y -
-      scroll.scrollTop * (isOffsetParentAnHTMLElement ? scale.y : 1) +
-      offsetY +
+    ),
+    y: toViewportCoord(
+      rect.y,
+      scale.y,
+      scroll.scrollTop * (isOffsetParentAnHTMLElement ? scale.y : 1),
+      offsetY,
       htmlOffset.y,
+    ),
   };
 }

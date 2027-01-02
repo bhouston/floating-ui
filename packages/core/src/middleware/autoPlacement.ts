@@ -3,7 +3,6 @@ import {
   evaluate,
   getAlignment,
   getAlignmentSides,
-  getOppositeAlignmentPlacement,
   getSide,
   placements as ALL_PLACEMENTS,
 } from '@floating-ui/utils';
@@ -11,25 +10,32 @@ import {
 import type {DetectOverflowOptions} from '../detectOverflow';
 import type {Derivable, Middleware} from '../types';
 
+/**
+ * @ensures subset: result.every((placement) => allowedPlacements.includes(placement))
+ * @ensures base: !!alignment || result.every((placement) => !placement.includes('-'))
+ */
 export function getPlacementList(
   alignment: Alignment | null,
   autoAlignment: boolean,
   allowedPlacements: Array<Placement>,
-) {
-  return alignment
-    ? [
-        ...allowedPlacements.filter(
-          (placement) => getAlignment(placement) === alignment,
-        ),
-        ...(autoAlignment
-          ? allowedPlacements.filter(
-              (placement) =>
-                getAlignment(placement) ===
-                getOppositeAlignmentPlacement(alignment),
-            )
-          : []),
-      ]
-    : allowedPlacements.filter((placement) => getSide(placement) === placement);
+): Array<Placement> {
+  if (!alignment) {
+    return allowedPlacements.filter((placement) => !placement.includes('-'));
+  }
+
+  if (!autoAlignment) {
+    return allowedPlacements.filter((placement) =>
+      placement.endsWith(alignment),
+    );
+  }
+
+  const oppositeAlignment = alignment === 'start' ? 'end' : 'start';
+  return [
+    ...allowedPlacements.filter((placement) => placement.endsWith(alignment)),
+    ...allowedPlacements.filter((placement) =>
+      placement.endsWith(oppositeAlignment),
+    ),
+  ];
 }
 
 export interface AutoPlacementOptions extends DetectOverflowOptions {

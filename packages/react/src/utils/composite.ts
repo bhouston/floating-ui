@@ -6,19 +6,25 @@ import {ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP} from './constants';
 
 type DisabledIndices = Array<number> | ((index: number) => boolean);
 
+/** @ensures result === (prevRow !== Math.floor(index / cols)) */
 export function isDifferentGridRow(
   index: number,
   cols: number,
   prevRow: number,
-) {
+): boolean {
   return Math.floor(index / cols) !== prevRow;
+}
+
+/** @ensures result === !(index >= 0 && index < length) || Number.isNaN(index) || Number.isNaN(length) */
+function isIndexOutOfBounds(index: number, length: number): boolean {
+  return index < 0 || index >= length;
 }
 
 export function isIndexOutOfListBounds(
   listRef: React.MutableRefObject<Array<HTMLElement | null>>,
   index: number,
 ) {
-  return index < 0 || index >= listRef.current.length;
+  return isIndexOutOfBounds(index, listRef.current.length);
 }
 
 export function getMinListIndex(
@@ -276,6 +282,20 @@ export function createGridCellMap(
   return [...cellMap];
 }
 
+/**
+ * The distance in cells from the top left corner of an item to another corner.
+ * @ensures single: width !== 1 || height !== 1 || !Number.isFinite(cols) || result === 0
+ * @ensures right: corner !== 'tr' || Object.is(result, width - 1)
+ */
+function getCornerOffset(
+  width: number,
+  height: number,
+  cols: number,
+  corner: 'tr' | 'bl',
+): number {
+  return corner === 'tr' ? width - 1 : (height - 1) * cols;
+}
+
 /** Gets cell index of an item's corner or -1 when index is -1. */
 export function getGridCellIndexOfCorner(
   index: number,
@@ -293,28 +313,42 @@ export function getGridCellIndexOfCorner(
     case 'tl':
       return firstCellIndex;
     case 'tr':
-      if (!sizeItem) {
-        return firstCellIndex;
-      }
-      return firstCellIndex + sizeItem.width - 1;
     case 'bl':
       if (!sizeItem) {
         return firstCellIndex;
       }
-      return firstCellIndex + (sizeItem.height - 1) * cols;
+      return (
+        firstCellIndex +
+        getCornerOffset(sizeItem.width, sizeItem.height, cols, corner)
+      );
     case 'br':
       return cellMap.lastIndexOf(index);
   }
 }
 
-/** Gets all cell indices that correspond to the specified indices */
+/**
+ * Gets all cell indices that correspond to the specified indices
+ * @ensures cells: result.every((cell) => cell >= 0)
+ * @ensures size: result.length <= cellMap.length
+ * @ensures none: indices.length > 0 || result.length === 0
+ */
 export function getGridCellIndices(
   indices: (number | undefined)[],
   cellMap: (number | undefined)[],
-) {
-  return cellMap.flatMap((index, cellIndex) =>
-    indices.includes(index) ? [cellIndex] : [],
-  );
+): number[] {
+  const cells: number[] = [];
+  /**
+   * @invariant 0 <= cellIndex && cellIndex <= cellMap.length
+   * @invariant cells.length <= cellIndex
+   * @invariant cells.every((cell) => cell >= 0)
+   * @invariant indices.length > 0 || cells.length === 0
+   */
+  for (let cellIndex = 0; cellIndex < cellMap.length; cellIndex++) {
+    if (indices.includes(cellMap[cellIndex])) {
+      cells.push(cellIndex);
+    }
+  }
+  return cells;
 }
 
 export function isListIndexDisabled(

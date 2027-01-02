@@ -13,6 +13,11 @@ import {getVisualOffsets, shouldAddVisualOffsets} from './getVisualOffsets';
 import {unwrapElement} from './unwrapElement';
 import type {VirtualElement} from '../types';
 
+/** @ensures scale !== 1 || Object.is(result, coord + offset) */
+function unscaleCoord(coord: number, offset: number, scale: number): number {
+  return (coord + offset) / scale;
+}
+
 export function getBoundingClientRect(
   element: Element | VirtualElement,
   includeScale = false,
@@ -38,8 +43,8 @@ export function getBoundingClientRect(
     ? getVisualOffsets(domElement)
     : createCoords(0);
 
-  let x = (clientRect.left + visualOffsets.x) / scale.x;
-  let y = (clientRect.top + visualOffsets.y) / scale.y;
+  let x = unscaleCoord(clientRect.left, visualOffsets.x, scale.x);
+  let y = unscaleCoord(clientRect.top, visualOffsets.y, scale.y);
   let width = clientRect.width / scale.x;
   let height = clientRect.height / scale.y;
 

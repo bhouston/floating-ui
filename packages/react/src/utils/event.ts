@@ -9,6 +9,24 @@ export function isReactEvent(event: any): event is React.SyntheticEvent {
   return 'nativeEvent' in event;
 }
 
+/**
+ * @ensures android: !(android && !!pointerType) || result === (type === 'click' && buttons === 1)
+ * @ensures detail: android && !!pointerType || result === (detail === 0 && !pointerType)
+ */
+function hasVirtualClickShape(
+  type: string,
+  buttons: number,
+  detail: number,
+  pointerType: string | undefined,
+  android: boolean,
+): boolean {
+  if (android && pointerType) {
+    return type === 'click' && buttons === 1;
+  }
+
+  return detail === 0 && !pointerType;
+}
+
 // License: https://github.com/adobe/react-spectrum/blob/b35d5c02fe900badccd0cf1a8f23bb593419f238/packages/@react-aria/utils/src/isVirtualEvent.ts
 export function isVirtualClick(event: MouseEvent | PointerEvent): boolean {
   // FIXME: Firefox is now emitting a deprecation warning for `mozInputSource`.
@@ -17,41 +35,73 @@ export function isVirtualClick(event: MouseEvent | PointerEvent): boolean {
     return true;
   }
 
-  if (isAndroid() && (event as PointerEvent).pointerType) {
-    return event.type === 'click' && event.buttons === 1;
-  }
-
-  return event.detail === 0 && !(event as PointerEvent).pointerType;
-}
-
-export function isVirtualPointerEvent(event: PointerEvent) {
-  if (isJSDOM()) return false;
-  return (
-    (!isAndroid() && event.width === 0 && event.height === 0) ||
-    (isAndroid() &&
-      event.width === 1 &&
-      event.height === 1 &&
-      event.pressure === 0 &&
-      event.detail === 0 &&
-      event.pointerType === 'mouse') ||
-    // iOS VoiceOver returns 0.333• for width/height.
-    (event.width < 1 &&
-      event.height < 1 &&
-      event.pressure === 0 &&
-      event.detail === 0 &&
-      event.pointerType === 'touch')
+  return hasVirtualClickShape(
+    event.type,
+    event.buttons,
+    event.detail,
+    (event as PointerEvent).pointerType,
+    isAndroid(),
   );
 }
 
+/**
+ * @ensures sized: !(width > 1) && !(height > 1) || !result
+ * @ensures empty: android || width !== 0 || height !== 0 || result
+ * @ensures android: !android || pressure === 0 && detail === 0 || !result
+ */
+function hasVirtualPointerShape(
+  width: number,
+  height: number,
+  pressure: number,
+  detail: number,
+  pointerType: string,
+  android: boolean,
+): boolean {
+  return (
+    (!android && width === 0 && height === 0) ||
+    (android &&
+      width === 1 &&
+      height === 1 &&
+      pressure === 0 &&
+      detail === 0 &&
+      pointerType === 'mouse') ||
+    // iOS VoiceOver returns 0.333• for width/height.
+    (width < 1 &&
+      height < 1 &&
+      pressure === 0 &&
+      detail === 0 &&
+      pointerType === 'touch')
+  );
+}
+
+export function isVirtualPointerEvent(event: PointerEvent) {
+  return (
+    !isJSDOM() &&
+    hasVirtualPointerShape(
+      event.width,
+      event.height,
+      event.pressure,
+      event.detail,
+      event.pointerType,
+      isAndroid(),
+    )
+  );
+}
+
+/**
+ * @ensures touch: pointerType !== 'touch' || !result
+ * @ensures strict: !strict || result === (pointerType === 'mouse' || pointerType === 'pen')
+ * @ensures loose: !!strict || !!pointerType || result
+ */
 export function isMouseLikePointerType(
   pointerType: string | undefined,
   strict?: boolean,
-) {
+): boolean {
   // On some Linux machines with Chromium, mouse inputs return a `pointerType`
   // of "pen": https://github.com/floating-ui/floating-ui/issues/2015
-  const values: Array<string | undefined> = ['mouse', 'pen'];
-  if (!strict) {
-    values.push('', undefined);
-  }
-  return values.includes(pointerType);
+  return (
+    pointerType === 'mouse' ||
+    pointerType === 'pen' ||
+    (!strict && (pointerType === '' || pointerType === undefined))
+  );
 }

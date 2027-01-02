@@ -37,6 +37,24 @@ export interface ShiftOptions extends DetectOverflowOptions {
 }
 
 /**
+ * @ensures inView: !(startOverflow <= 0 && endOverflow <= 0) || !Number.isFinite(coord) || result === coord
+ * @ensures startFits: !Number.isFinite(coord) || Number.isNaN(startOverflow) || Number.isNaN(endOverflow) || result >= coord + startOverflow
+ */
+function shiftIntoView(
+  coord: number,
+  startOverflow: number,
+  endOverflow: number,
+): number {
+  const start = coord + startOverflow;
+  const end = coord - endOverflow;
+  /**
+   * @assert !Number.isFinite(coord) || !(startOverflow <= 0) || start <= coord
+   * @assert !Number.isFinite(coord) || !(endOverflow <= 0) || end >= coord
+   */
+  return clamp(start, coord, end);
+}
+
+/**
  * Optimizes the visibility of the floating element by shifting it in order to
  * keep it in view when it will overflow the clipping boundary.
  * @see https://floating-ui.com/docs/shift
@@ -67,10 +85,10 @@ export const shift = (
     let crossAxisCoord = state[crossAxis];
 
     const clampCoord = (axis: 'x' | 'y', coord: number) =>
-      clamp(
-        coord + overflow[axis === 'y' ? 'top' : 'left'],
+      shiftIntoView(
         coord,
-        coord - overflow[axis === 'y' ? 'bottom' : 'right'],
+        overflow[axis === 'y' ? 'top' : 'left'],
+        overflow[axis === 'y' ? 'bottom' : 'right'],
       );
 
     if (checkMainAxis) {
@@ -136,6 +154,17 @@ export interface LimitShiftOptions {
 }
 
 /**
+ * @ensures range: !(limitMin <= limitMax) || Number.isNaN(coord) || limitMin <= result && result <= limitMax
+ * @ensures attached: !(limitMin <= coord && coord <= limitMax) || result === coord
+ */
+function limitCoord(coord: number, limitMin: number, limitMax: number): number {
+  if (coord < limitMin) {
+    return limitMin;
+  }
+  return coord > limitMax ? limitMax : coord;
+}
+
+/**
  * Built-in `limiter` that will stop `shift()` at a certain point.
  */
 export const limitShift = (
@@ -171,11 +200,7 @@ export const limitShift = (
       const limitMax =
         rects.reference[mainAxis] + rects.reference[len] - mainAxisOffset;
 
-      if (mainAxisCoord < limitMin) {
-        mainAxisCoord = limitMin;
-      } else if (mainAxisCoord > limitMax) {
-        mainAxisCoord = limitMax;
-      }
+      mainAxisCoord = limitCoord(mainAxisCoord, limitMin, limitMax);
     }
 
     if (checkCrossAxis) {
@@ -191,11 +216,7 @@ export const limitShift = (
         rects.reference[len] +
         (isOriginSide ? -crossAxisOffset : offsetData);
 
-      if (crossAxisCoord < limitMin) {
-        crossAxisCoord = limitMin;
-      } else if (crossAxisCoord > limitMax) {
-        crossAxisCoord = limitMax;
-      }
+      crossAxisCoord = limitCoord(crossAxisCoord, limitMin, limitMax);
     }
 
     return {

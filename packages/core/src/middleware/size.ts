@@ -38,6 +38,36 @@ export interface SizeOptions extends DetectOverflowOptions {
 }
 
 /**
+ * How long the element can be before it overflows along one axis.
+ * @requires !isShifted || hasShift
+ * @ensures moves: !isShifted || Object.is(result, length - startOverflow - endOverflow)
+ * @ensures growsToEnd: isShifted || isCentered || growsToStart || !(result > length - endOverflow)
+ * @ensures growsToStart: isShifted || isCentered || !growsToStart || !(result > length - startOverflow)
+ * @ensures growsBothWays: hasShift || !isCentered || Object.is(result, length - 2 * Math.max(startOverflow, endOverflow))
+ */
+function getAvailableLength(
+  length: number,
+  startOverflow: number,
+  endOverflow: number,
+  growsToStart: boolean,
+  isCentered: boolean,
+  isShifted: boolean,
+  hasShift: boolean,
+): number {
+  if (!hasShift && isCentered) {
+    return length - 2 * max(startOverflow, endOverflow);
+  }
+
+  const maximumClippingLength = length - startOverflow - endOverflow;
+  return isShifted
+    ? maximumClippingLength
+    : min(
+        length - (growsToStart ? startOverflow : endOverflow),
+        maximumClippingLength,
+      );
+}
+
+/**
  * Provides data that allows you to change the size of the floating element —
  * for instance, prevent it from overflowing the clipping boundary or match the
  * width of the reference element.
@@ -80,38 +110,26 @@ export const size = (
       heightSide = alignment === 'end' ? 'top' : 'bottom';
     }
 
-    const maximumClippingHeight = height - overflow.top - overflow.bottom;
-    const maximumClippingWidth = width - overflow.left - overflow.right;
-
-    const overflowAvailableHeight = min(
-      height - overflow[heightSide],
-      maximumClippingHeight,
-    );
-    const overflowAvailableWidth = min(
-      width - overflow[widthSide],
-      maximumClippingWidth,
-    );
-
     const shiftData = state.middlewareData.shift;
-    const noShift = !shiftData;
 
-    let availableHeight = overflowAvailableHeight;
-    let availableWidth = overflowAvailableWidth;
-
-    if (shiftData?.enabled.x) {
-      availableWidth = maximumClippingWidth;
-    }
-    if (shiftData?.enabled.y) {
-      availableHeight = maximumClippingHeight;
-    }
-
-    if (noShift && !alignment) {
-      if (isYAxis) {
-        availableWidth = width - 2 * max(overflow.left, overflow.right);
-      } else {
-        availableHeight = height - 2 * max(overflow.top, overflow.bottom);
-      }
-    }
+    const availableHeight = getAvailableLength(
+      height,
+      overflow.top,
+      overflow.bottom,
+      heightSide === 'top',
+      !alignment && !isYAxis,
+      !!shiftData?.enabled.y,
+      !!shiftData,
+    );
+    const availableWidth = getAvailableLength(
+      width,
+      overflow.left,
+      overflow.right,
+      widthSide === 'left',
+      !alignment && isYAxis,
+      !!shiftData?.enabled.x,
+      !!shiftData,
+    );
 
     await apply({...state, availableWidth, availableHeight});
 

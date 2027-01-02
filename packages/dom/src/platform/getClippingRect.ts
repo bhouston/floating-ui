@@ -6,7 +6,7 @@ import type {
   Strategy,
 } from '@floating-ui/core';
 import {rectToClientRect} from '@floating-ui/core';
-import {max, min} from '@floating-ui/utils';
+import {type SideObject, max, min} from '@floating-ui/utils';
 import {
   getComputedStyle,
   getDocumentElement,
@@ -78,6 +78,19 @@ function getClientRectFromClippingAncestor(
   }
 
   return rectToClientRect(rect);
+}
+
+/**
+ * @ensures insideFirst: !(result.top < a.top) && !(result.right > a.right) && !(result.bottom > a.bottom) && !(result.left < a.left)
+ * @ensures insideSecond: !(result.top < b.top) && !(result.right > b.right) && !(result.bottom > b.bottom) && !(result.left < b.left)
+ */
+function intersectSides(a: SideObject, b: SideObject): SideObject {
+  return {
+    top: max(a.top, b.top),
+    right: min(a.right, b.right),
+    bottom: min(a.bottom, b.bottom),
+    left: max(a.left, b.left),
+  };
 }
 
 // A "clipping ancestor" is an `overflow` element with the characteristic of
@@ -171,32 +184,27 @@ export function getClippingRect(
       : [].concat(boundary);
   const clippingAncestors = [...elementClippingAncestors, rootBoundary];
 
-  const firstRect = getClientRectFromClippingAncestor(
+  let clip: SideObject = getClientRectFromClippingAncestor(
     element,
     clippingAncestors[0],
     strategy,
   );
-  let top = firstRect.top;
-  let right = firstRect.right;
-  let bottom = firstRect.bottom;
-  let left = firstRect.left;
 
   for (let i = 1; i < clippingAncestors.length; i++) {
-    const rect = getClientRectFromClippingAncestor(
-      element,
-      clippingAncestors[i],
-      strategy,
+    clip = intersectSides(
+      clip,
+      getClientRectFromClippingAncestor(
+        element,
+        clippingAncestors[i],
+        strategy,
+      ),
     );
-    top = max(rect.top, top);
-    right = min(rect.right, right);
-    bottom = min(rect.bottom, bottom);
-    left = max(rect.left, left);
   }
 
   return {
-    width: right - left,
-    height: bottom - top,
-    x: left,
-    y: top,
+    width: clip.right - clip.left,
+    height: clip.bottom - clip.top,
+    x: clip.left,
+    y: clip.top,
   };
 }

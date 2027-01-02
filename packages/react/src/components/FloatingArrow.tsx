@@ -3,8 +3,37 @@ import {getComputedStyle} from '@floating-ui/utils/dom';
 import {useModernLayoutEffect} from '@floating-ui/react/utils';
 
 import {useId} from '../hooks/useId';
-import type {Alignment, FloatingContext, Side} from '../types';
+import type {Alignment, Coords, FloatingContext, Side} from '../types';
 import {warn} from '../utils/log';
+
+/**
+ * A numeric offset of zero must override the calculated coordinate.
+ * @ensures zero: staticOffset !== 0 || result === 0
+ * @ensures dynamic: staticOffset !== null && staticOffset !== undefined || result === coord || Number.isNaN(coord)
+ * @ensures forced: typeof staticOffset !== 'number' || staticOffset === 0 || Number.isNaN(staticOffset) || result === staticOffset
+ */
+function getArrowPosition(
+  coord: number,
+  staticOffset: string | number | null | undefined,
+): string | number {
+  return staticOffset || coord;
+}
+
+/**
+ * The distance from the tip at which the rounding starts.
+ * @ensures sharpX: tipRadius !== 0 || result.x === width / 2 || Number.isNaN(width)
+ * @ensures sharpY: tipRadius !== 0 || result.y === 0 || !Number.isFinite(height)
+ */
+function getTipOffset(
+  width: number,
+  height: number,
+  tipRadius: number,
+): Coords {
+  return {
+    x: (width / 2) * (tipRadius / -8 + 1),
+    y: ((height / 2) * tipRadius) / 4,
+  };
+}
 
 export interface FloatingArrowProps extends React.ComponentPropsWithRef<'svg'> {
   // Omit the original `refs` property from the context to avoid issues with
@@ -108,8 +137,7 @@ export const FloatingArrow = React.forwardRef(function FloatingArrow(
   const computedStrokeWidth = strokeWidth * 2;
   const halfStrokeWidth = computedStrokeWidth / 2;
 
-  const svgX = (width / 2) * (tipRadius / -8 + 1);
-  const svgY = ((height / 2) * tipRadius) / 4;
+  const {x: svgX, y: svgY} = getTipOffset(width, height, tipRadius);
 
   const isCustomShape = !!d;
 
@@ -121,8 +149,10 @@ export const FloatingArrow = React.forwardRef(function FloatingArrow(
     xOffsetProp = alignment === 'end' ? 'left' : 'right';
   }
 
-  const arrowX = arrow?.x != null ? computedStaticOffset || arrow.x : '';
-  const arrowY = arrow?.y != null ? computedStaticOffset || arrow.y : '';
+  const arrowX =
+    arrow?.x != null ? getArrowPosition(arrow.x, computedStaticOffset) : '';
+  const arrowY =
+    arrow?.y != null ? getArrowPosition(arrow.y, computedStaticOffset) : '';
 
   const dValue =
     d ||

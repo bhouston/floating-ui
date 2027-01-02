@@ -6,6 +6,16 @@ import type {VirtualElement} from '../types';
 import {getCssDimensions} from '../utils/getCssDimensions';
 import {unwrapElement} from '../utils/unwrapElement';
 
+/**
+ * 0, NaN, or Infinity always fall back to 1.
+ * @ensures usable: Number.isFinite(result) && result !== 0
+ * @ensures kept: rendered / css === 0 || !Number.isFinite(rendered / css) || result === rendered / css
+ */
+function getAxisScale(rendered: number, css: number): number {
+  const scale = rendered / css;
+  return scale && Number.isFinite(scale) ? scale : 1;
+}
+
 export function getScale(element: Element | VirtualElement): Coords {
   const domElement = unwrapElement(element);
 
@@ -15,12 +25,9 @@ export function getScale(element: Element | VirtualElement): Coords {
 
   const rect = domElement.getBoundingClientRect();
   const {width, height, $} = getCssDimensions(domElement);
-  const x = ($ ? round(rect.width) : rect.width) / width;
-  const y = ($ ? round(rect.height) : rect.height) / height;
 
-  // 0, NaN, or Infinity should always fallback to 1.
   return {
-    x: x && Number.isFinite(x) ? x : 1,
-    y: y && Number.isFinite(y) ? y : 1,
+    x: getAxisScale($ ? round(rect.width) : rect.width, width),
+    y: getAxisScale($ ? round(rect.height) : rect.height, height),
   };
 }

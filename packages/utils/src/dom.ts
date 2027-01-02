@@ -1,6 +1,7 @@
 type OverflowAncestors = Array<Element | Window | VisualViewport>;
 
-function hasWindow() {
+/** @ensures result === (typeof window !== 'undefined') */
+function hasWindow(): boolean {
   return typeof window !== 'undefined';
 }
 
@@ -61,13 +62,27 @@ export function isShadowRoot(value: unknown): value is ShadowRoot {
   );
 }
 
-export function isOverflowElement(element: Element): boolean {
-  const {overflow, overflowX, overflowY, display} = getComputedStyle(element);
+/**
+ * @ensures inline: !(display === 'inline' || display === 'contents') || !result
+ * @ensures visible: overflow !== 'visible' || overflowX !== 'visible' || overflowY !== 'visible' || !result
+ * @ensures clips: display === 'inline' || display === 'contents' || !(overflow === 'auto' || overflowX === 'hidden' || overflowY === 'scroll') || result
+ */
+function clipsOverflow(
+  overflow: string,
+  overflowX: string,
+  overflowY: string,
+  display: string,
+): boolean {
   return (
     /auto|scroll|overlay|hidden|clip/.test(overflow + overflowY + overflowX) &&
     display !== 'inline' &&
     display !== 'contents'
   );
+}
+
+export function isOverflowElement(element: Element): boolean {
+  const {overflow, overflowX, overflowY, display} = getComputedStyle(element);
+  return clipsOverflow(overflow, overflowX, overflowY, display);
 }
 
 export function isTableElement(element: Element): boolean {
@@ -101,6 +116,7 @@ export function isTopLayer(element: Element): boolean {
 
 const willChangeRe = /transform|translate|scale|rotate|perspective|filter/;
 const containRe = /paint|layout|strict|content/;
+/** @ensures result === (value !== '' && value !== 'none') */
 const isNotNone = (value: string) => !!value && value !== 'none';
 let isWebKitValue: boolean | undefined;
 

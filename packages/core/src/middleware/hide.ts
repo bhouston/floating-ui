@@ -1,10 +1,15 @@
 import type {Rect, SideObject} from '@floating-ui/utils';
-import {evaluate, sides} from '@floating-ui/utils';
+import {evaluate} from '@floating-ui/utils';
 
 import type {DetectOverflowOptions} from '../detectOverflow';
 import type {Derivable, Middleware} from '../types';
 
-function getSideOffsets(overflow: SideObject, rect: Rect) {
+/**
+ * @ensures vertical: rect.height !== 0 || Number.isNaN(overflow.top) || Number.isNaN(overflow.bottom) || result.top === overflow.top && result.bottom === overflow.bottom
+ * @ensures horizontal: rect.width !== 0 || Number.isNaN(overflow.left) || Number.isNaN(overflow.right) || result.left === overflow.left && result.right === overflow.right
+ * @ensures smaller: !(rect.height > 0) || !(result.top >= 0) || overflow.top >= rect.height
+ */
+function getSideOffsets(overflow: SideObject, rect: Rect): SideObject {
   return {
     top: overflow.top - rect.height,
     right: overflow.right - rect.width,
@@ -13,8 +18,17 @@ function getSideOffsets(overflow: SideObject, rect: Rect) {
   };
 }
 
-function isAnySideFullyClipped(overflow: SideObject) {
-  return sides.some((side) => overflow[side] >= 0);
+/**
+ * @ensures hidden: !(overflow.top >= 0 || overflow.right >= 0 || overflow.bottom >= 0 || overflow.left >= 0) || result
+ * @ensures visible: !(overflow.top < 0 && overflow.right < 0 && overflow.bottom < 0 && overflow.left < 0) || !result
+ */
+function isAnySideFullyClipped(overflow: SideObject): boolean {
+  return (
+    overflow.top >= 0 ||
+    overflow.right >= 0 ||
+    overflow.bottom >= 0 ||
+    overflow.left >= 0
+  );
 }
 
 export interface HideOptions extends DetectOverflowOptions {

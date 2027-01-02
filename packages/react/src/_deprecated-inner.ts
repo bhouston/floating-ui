@@ -30,6 +30,19 @@ function getArgsWithCustomFloatingHeight(
   };
 }
 
+/**
+ * Limits a wheel movement to the distance that is left to scroll.
+ * @requires remainingScroll >= 0
+ * @ensures direction: deltaY < 0 ? !(result > 0) : !(result < 0)
+ * @ensures limited: !(result > remainingScroll) && !(result < -remainingScroll)
+ * @ensures kept: !(deltaY <= remainingScroll && deltaY >= -remainingScroll) || result === deltaY
+ */
+function getWheelOffset(deltaY: number, remainingScroll: number): number {
+  return deltaY < 0
+    ? max(deltaY, remainingScroll * -1)
+    : min(deltaY, remainingScroll);
+}
+
 export interface InnerProps extends DetectOverflowOptions {
   /**
    * A ref which contains an array of HTML elements.
@@ -260,8 +273,6 @@ export function useInnerOffset(
       const isAtTop = overflowRef.current.top >= -0.5;
       const isAtBottom = overflowRef.current.bottom >= -0.5;
       const remainingScroll = el.scrollHeight - el.clientHeight;
-      const sign = dY < 0 ? -1 : 1;
-      const method = dY < 0 ? 'max' : 'min';
 
       if (el.scrollHeight <= el.clientHeight) {
         return;
@@ -270,7 +281,7 @@ export function useInnerOffset(
       if ((!isAtTop && dY > 0) || (!isAtBottom && dY < 0)) {
         e.preventDefault();
         ReactDOM.flushSync(() => {
-          onChange((d) => d + Math[method](dY, remainingScroll * sign));
+          onChange((d) => d + getWheelOffset(dY, remainingScroll));
         });
       } else if (/firefox/i.test(getUserAgent())) {
         // Needed to propagate scrolling during momentum scrolling phase once

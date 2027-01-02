@@ -1,4 +1,4 @@
-import type {ClientRectObject, Padding} from '@floating-ui/utils';
+import type {ClientRectObject, Padding, SideObject} from '@floating-ui/utils';
 import {
   evaluate,
   getPaddingObject,
@@ -11,12 +11,16 @@ import {
 
 import type {Derivable, Middleware} from '../types';
 
+/**
+ * @ensures start: Object.is(result.left, left) && Object.is(result.top, top)
+ * @ensures size: Object.is(result.width, right - left) && Object.is(result.height, bottom - top)
+ */
 function getClientRect(
   left: number,
   top: number,
   right: number,
   bottom: number,
-) {
+): ClientRectObject {
   return rectToClientRect({
     x: left,
     y: top,
@@ -25,12 +29,53 @@ function getClientRect(
   });
 }
 
-function getBoundingRect(rects: Array<ClientRectObject>) {
-  return getClientRect(
-    min(...rects.map((rect) => rect.left)),
-    min(...rects.map((rect) => rect.top)),
-    max(...rects.map((rect) => rect.right)),
-    max(...rects.map((rect) => rect.bottom)),
+/**
+ * @ensures lefts: rects.every((rect) => Number.isNaN(result.left) || !(rect.left < result.left))
+ * @ensures tops: rects.every((rect) => Number.isNaN(result.top) || !(rect.top < result.top))
+ */
+function getBoundingRect(rects: Array<ClientRectObject>): ClientRectObject {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  /**
+   * @invariant 0 <= i && i <= rects.length
+   * @invariant rects.every((rect, j) => j >= i || Number.isNaN(left) || !(rect.left < left))
+   * @invariant rects.every((rect, j) => j >= i || Number.isNaN(top) || !(rect.top < top))
+   */
+  for (let i = 0; i < rects.length; i++) {
+    const rect = rects[i];
+    left = min(left, rect.left);
+    top = min(top, rect.top);
+    right = max(right, rect.right);
+    bottom = max(bottom, rect.bottom);
+  }
+  return getClientRect(left, top, right, bottom);
+}
+
+/**
+ * @ensures touching: !(a.left <= b.right && b.left <= a.right) || !result
+ * @ensures apart: !(a.right < b.left || b.right < a.left) || result
+ */
+function areDisjoined(a: ClientRectObject, b: ClientRectObject): boolean {
+  return a.left > b.right || b.left > a.right;
+}
+
+/**
+ * @ensures outside: !(x <= rect.left - padding.left || x >= rect.right + padding.right || y <= rect.top - padding.top || y >= rect.bottom + padding.bottom) || !result
+ * @ensures inside: !(x > rect.left - padding.left && x < rect.right + padding.right && y > rect.top - padding.top && y < rect.bottom + padding.bottom) || result
+ */
+function isPointInRect(
+  rect: ClientRectObject,
+  x: number,
+  y: number,
+  padding: SideObject,
+): boolean {
+  return (
+    x > rect.left - padding.left &&
+    x < rect.right + padding.right &&
+    y > rect.top - padding.top &&
+    y < rect.bottom + padding.bottom
   );
 }
 
@@ -104,19 +149,14 @@ export const inline = (
       // There are two rects and they are disjoined.
       if (
         clientRects.length === 2 &&
-        (clientRects[0].left > clientRects[1].right ||
-          clientRects[1].left > clientRects[0].right) &&
+        areDisjoined(clientRects[0], clientRects[1]) &&
         x != null &&
         y != null
       ) {
         // Find the first rect in which the point is fully inside.
         return (
-          clientRects.find(
-            (rect) =>
-              x > rect.left - paddingObject.left &&
-              x < rect.right + paddingObject.right &&
-              y > rect.top - paddingObject.top &&
-              y < rect.bottom + paddingObject.bottom,
+          clientRects.find((rect) =>
+            isPointInRect(rect, x, y, paddingObject),
           ) || fallback
         );
       }

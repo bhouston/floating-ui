@@ -40,11 +40,16 @@ import {
 
 export const ESCAPE = 'Escape';
 
+/**
+ * @ensures vertical: orientation !== 'vertical' || result === vertical
+ * @ensures horizontal: orientation !== 'horizontal' || result === horizontal
+ * @ensures both: orientation === 'vertical' || orientation === 'horizontal' || result === (vertical || horizontal)
+ */
 function doSwitch(
   orientation: UseListNavigationProps['orientation'],
   vertical: boolean,
   horizontal: boolean,
-) {
+): boolean {
   switch (orientation) {
     case 'vertical':
       return vertical;
@@ -55,20 +60,29 @@ function doSwitch(
   }
 }
 
+/**
+ * @ensures vertical: orientation !== 'vertical' || result === (key === 'ArrowUp' || key === 'ArrowDown')
+ * @ensures horizontal: orientation !== 'horizontal' || result === (key === 'ArrowLeft' || key === 'ArrowRight')
+ */
 function isMainOrientationKey(
   key: string,
   orientation: UseListNavigationProps['orientation'],
-) {
+): boolean {
   const vertical = key === ARROW_UP || key === ARROW_DOWN;
   const horizontal = key === ARROW_LEFT || key === ARROW_RIGHT;
   return doSwitch(orientation, vertical, horizontal);
 }
 
+/**
+ * @ensures toEnd: key !== 'ArrowDown' || orientation === 'horizontal' || result
+ * @ensures toStart: key !== 'ArrowUp' || !result
+ * @ensures mirrored: orientation !== 'horizontal' || key !== 'ArrowLeft' || result === rtl
+ */
 function isMainOrientationToEndKey(
   key: string,
   orientation: UseListNavigationProps['orientation'],
   rtl: boolean,
-) {
+): boolean {
   const vertical = key === ARROW_DOWN;
   const horizontal = rtl ? key === ARROW_LEFT : key === ARROW_RIGHT;
   return (
@@ -79,22 +93,30 @@ function isMainOrientationToEndKey(
   );
 }
 
+/**
+ * @ensures vertical: orientation !== 'vertical' || result === (key === (rtl ? 'ArrowLeft' : 'ArrowRight'))
+ * @ensures horizontal: orientation !== 'horizontal' || result === (key === 'ArrowDown')
+ */
 function isCrossOrientationOpenKey(
   key: string,
   orientation: UseListNavigationProps['orientation'],
   rtl: boolean,
-) {
+): boolean {
   const vertical = rtl ? key === ARROW_LEFT : key === ARROW_RIGHT;
   const horizontal = key === ARROW_DOWN;
   return doSwitch(orientation, vertical, horizontal);
 }
 
+/**
+ * @ensures vertical: orientation !== 'vertical' || result === (key === (rtl ? 'ArrowRight' : 'ArrowLeft'))
+ * @ensures escape: orientation !== 'both' || result === (key === 'Escape')
+ */
 function isCrossOrientationCloseKey(
   key: string,
   orientation: UseListNavigationProps['orientation'],
   rtl: boolean,
   cols?: number,
-) {
+): boolean {
   const vertical = rtl ? key === ARROW_RIGHT : key === ARROW_LEFT;
   const horizontal = key === ARROW_UP;
   if (

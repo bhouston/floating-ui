@@ -11,6 +11,35 @@ import {
 
 import type {Derivable, Middleware} from '../types';
 
+/**
+ * Reduces a padding that would keep the arrow from being centered.
+ * @ensures shrinks: !(result > padding)
+ * @ensures small: !(padding <= clientSize / 2 - arrowSize / 2 - 1) || result === padding
+ * @ensures limited: !(padding >= clientSize / 2 - arrowSize / 2 - 1) || result === clientSize / 2 - arrowSize / 2 - 1
+ */
+function getArrowPadding(
+  padding: number,
+  clientSize: number,
+  arrowSize: number,
+): number {
+  return min(padding, clientSize / 2 - arrowSize / 2 - 1);
+}
+
+/**
+ * Keeps the arrow inside the floating element.
+ * @ensures inside: !(minPadding <= clientSize - arrowSize - maxPadding) || Number.isNaN(center) || minPadding <= result && result <= clientSize - arrowSize - maxPadding
+ * @ensures centered: !(minPadding <= center && center <= clientSize - arrowSize - maxPadding) || result === center
+ */
+function getArrowOffset(
+  center: number,
+  clientSize: number,
+  arrowSize: number,
+  minPadding: number,
+  maxPadding: number,
+): number {
+  return clamp(minPadding, center, clientSize - arrowSize - maxPadding);
+}
+
 export interface ArrowOptions {
   /**
    * The arrow element to be positioned.
@@ -72,17 +101,29 @@ export const arrow = (
 
     // If the padding is large enough that it causes the arrow to no longer be
     // centered, modify the padding so that it is centered.
-    const largestPossiblePadding =
-      clientSize / 2 - arrowDimensions[length] / 2 - 1;
-    const minPadding = min(paddingObject[minProp], largestPossiblePadding);
-    const maxPadding = min(paddingObject[maxProp], largestPossiblePadding);
+    const arrowSize = arrowDimensions[length];
+    const minPadding = getArrowPadding(
+      paddingObject[minProp],
+      clientSize,
+      arrowSize,
+    );
+    const maxPadding = getArrowPadding(
+      paddingObject[maxProp],
+      clientSize,
+      arrowSize,
+    );
 
     // Make sure the arrow doesn't overflow the floating element if the center
     // point is outside the floating element's bounds.
-    const max = clientSize - arrowDimensions[length] - maxPadding;
-    const center =
-      clientSize / 2 - arrowDimensions[length] / 2 + centerToReference;
-    const offset = clamp(minPadding, center, max);
+    const max = clientSize - arrowSize - maxPadding;
+    const center = clientSize / 2 - arrowSize / 2 + centerToReference;
+    const offset = getArrowOffset(
+      center,
+      clientSize,
+      arrowSize,
+      minPadding,
+      maxPadding,
+    );
 
     // If the reference is small enough that the arrow's padding causes it to
     // to point to nothing for an aligned placement, adjust the offset of the
@@ -94,7 +135,7 @@ export const arrow = (
       center !== offset &&
       rects.reference[length] / 2 -
         (center < minPadding ? minPadding : maxPadding) -
-        arrowDimensions[length] / 2 <
+        arrowSize / 2 <
         0;
     const alignmentOffset = shouldAddOffset
       ? center < minPadding
